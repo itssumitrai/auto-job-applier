@@ -1,6 +1,8 @@
 import type { Core } from "@aja/core";
 import type { SecretStore } from "@aja/llm";
 import Fastify, { type FastifyInstance } from "fastify";
+import { ExtensionBridge } from "./bridge/bridge.ts";
+import { Pairing } from "./bridge/pairing.ts";
 import { createLlmRuntime } from "./llm.ts";
 import { createMcpContext } from "./mcp/context.ts";
 import { registerAuth } from "./plugins/auth.ts";
@@ -8,6 +10,7 @@ import { registerAnswerRoutes } from "./routes/answers.ts";
 import { registerDocumentRoutes } from "./routes/documents.ts";
 import { registerErrorHandler } from "./routes/errors.ts";
 import { registerEventRoutes } from "./routes/events.ts";
+import { registerExtensionRoutes } from "./routes/extension.ts";
 import { registerHealthRoutes } from "./routes/health.ts";
 import { registerLlmRoutes } from "./routes/llm.ts";
 import { registerMcpRoutes } from "./routes/mcp.ts";
@@ -27,6 +30,8 @@ export interface AppOptions {
   mcpUrl?: string;
   stdioProxyPath?: string;
   pluginDir?: string;
+  /** Browser extension connection; created when omitted (tests pass their own to drive it). */
+  bridge?: ExtensionBridge;
   /** Built web UI to serve (apps/web/dist); omitted in tests. */
   webDir?: string;
   logger?: boolean;
@@ -40,6 +45,7 @@ export async function buildApp({
   mcpUrl = "http://127.0.0.1:4319/mcp",
   stdioProxyPath,
   pluginDir,
+  bridge = new ExtensionBridge(),
   webDir,
   logger = false,
 }: AppOptions): Promise<FastifyInstance> {
@@ -55,7 +61,8 @@ export async function buildApp({
   const llm = createLlmRuntime(core, secrets);
   registerLlmRoutes(app, core, secrets, llm);
   registerResumeRoutes(app, core, llm);
-  registerMcpRoutes(app, createMcpContext(core, skillPath));
+  await registerExtensionRoutes(app, core, bridge, new Pairing(secrets));
+  registerMcpRoutes(app, createMcpContext(core, bridge, skillPath));
   registerMcpSetupRoutes(app, { mcpUrl, token, stdioProxyPath, pluginDir, skillPath });
   if (webDir) await registerWebRoutes(app, webDir, token);
   return app;

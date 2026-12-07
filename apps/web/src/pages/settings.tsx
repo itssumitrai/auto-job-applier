@@ -1,4 +1,5 @@
 import type { AppSettings, Eeo, Preferences } from "@aja/core/schemas";
+import { ExtensionPairing } from "../components/extension-pairing.tsx";
 import { type FieldDef, FieldForm } from "../components/field-form.tsx";
 import { LlmConnectionsList } from "../components/llm-connections.tsx";
 import { McpSetupPanel } from "../components/mcp-setup.tsx";
@@ -145,6 +146,12 @@ export function SettingsPage() {
   return (
     <div className="space-y-6">
       <PageHeader title="Settings" />
+      <Card title="Browser extension">
+        <p className="mb-3 text-sm text-muted">
+          The Chrome extension reads and fills application forms for your AI client.
+        </p>
+        <ExtensionPairing />
+      </Card>
       <Card title="Connect your AI client">
         <p className="mb-3 text-sm text-muted">
           Any MCP-capable client can read your profile and answers and fill applications.

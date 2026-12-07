@@ -36,6 +36,7 @@ export function invalidateForEntity(client: QueryClient, entity: string): void {
     app: keys.settings,
     eeo: keys.eeo,
     llm_connection: keys.llmConnections,
+    extension: ["extension-status"],
   };
   const key = map[entity] ?? ["items", entity];
   void client.invalidateQueries({ queryKey: key });
