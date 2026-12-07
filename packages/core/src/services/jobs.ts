@@ -3,6 +3,7 @@ import { applications, importBatches, jobs } from "../db/schema.ts";
 import {
   type ApplicationFinish,
   applicationFinishSchema,
+  type ImportItem,
   type JobInput,
   type JobPatch,
   type JobStatus,
@@ -180,8 +181,44 @@ export function createJobsService({ db, bus }: ServiceDeps, changeLog: ChangeLog
       emit("job", id, "delete", source);
     },
 
-    createBatch(label: string | null): ImportBatch {
-      return db.insert(importBatches).values({ label }).returning().get();
+    /** A batch of links, each `pending` until the import pipeline records its outcome. */
+    createBatch(label: string | null, inputs: string[] = []): ImportBatch {
+      const items: ImportItem[] = inputs.map((input) => ({
+        input,
+        canonicalUrl: null,
+        outcome: "pending",
+        reason: null,
+        jobId: null,
+        ats: null,
+      }));
+      const batch = db
+        .insert(importBatches)
+        .values({ label, items, status: inputs.length ? "processing" : "done" })
+        .returning()
+        .get();
+      bus.emit("change", { entity: "import_batch", entityId: batch.id, action: "create", source: "system" });
+      return batch;
+    },
+
+    updateBatchItem(batchId: string, index: number, item: Partial<ImportItem>): ImportBatch {
+      const batch = db.transaction((tx) => {
+        const row = tx.select().from(importBatches).where(eq(importBatches.id, batchId)).get();
+        if (!row) throw new NotFoundError("import_batch", batchId);
+        const items = row.items.map((it, i) => (i === index ? { ...it, ...item } : it));
+        const done = items.every((it) => it.outcome !== "pending");
+        return tx
+          .update(importBatches)
+          .set({ items, status: done ? "done" : "processing" })
+          .where(eq(importBatches.id, batchId))
+          .returning()
+          .get();
+      });
+      bus.emit("change", { entity: "import_batch", entityId: batchId, action: "update", source: "system" });
+      return batch;
+    },
+
+    listBatches(limit = 20): ImportBatch[] {
+      return db.select().from(importBatches).orderBy(desc(importBatches.createdAt)).limit(limit).all();
     },
 
     getBatch(id: string): ImportBatch {

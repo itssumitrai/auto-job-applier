@@ -1,0 +1,18 @@
+{
+  "name": "@aja/scanner",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./testing": "./src/fake-fetch.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@aja/core": "workspace:*",
+    "zod": "^4.6.7"
+  }
+}

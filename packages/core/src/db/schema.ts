@@ -3,7 +3,7 @@ import { index, integer, real, sqliteTable, text, uniqueIndex } from "drizzle-or
 import type { AnswerScope, AnswerType, AnswerValue } from "../schemas/answers.ts";
 import type { ChangeSource } from "../schemas/common.ts";
 import type { ItemKind } from "../schemas/items.ts";
-import type { ApplicationStatus, JobSource, JobStatus } from "../schemas/jobs.ts";
+import type { ApplicationStatus, ImportItem, JobSource, JobStatus } from "../schemas/jobs.ts";
 
 const id = () =>
   text("id")
@@ -144,6 +144,9 @@ export const llmConnections = sqliteTable("llm_connections", {
 export const importBatches = sqliteTable("import_batches", {
   id: id(),
   label: text("label"),
+  status: text("status").notNull().$type<"processing" | "done">().default("processing"),
+  /** One entry per link with its outcome; small (hundreds of links at most), so JSON is simpler than a table. */
+  items: text("items", { mode: "json" }).notNull().$type<ImportItem[]>().default(sql`'[]'`),
   createdAt: createdAt(),
 });
 

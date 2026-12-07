@@ -20,6 +20,7 @@
     "@aja/llm": "workspace:*",
     "@aja/protocol": "workspace:*",
     "@aja/resume-parser": "workspace:*",
+    "@aja/scanner": "workspace:*",
     "@fastify/multipart": "^10.1.9",
     "@fastify/static": "^11.0.0",
     "@fastify/websocket": "^11.3.8",
