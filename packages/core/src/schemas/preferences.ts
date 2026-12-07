@@ -21,6 +21,8 @@ export type Preferences = z.infer<typeof preferencesSchema>;
 
 /** App behaviour. Submit confirmation is deliberately absent: it is always required (decision D3). */
 export const appSettingsSchema = z.object({
+  /** Set when the user finishes (or skips) the onboarding wizard. */
+  onboardingCompleted: z.boolean().default(false),
   /** Fill forms but never submit; for trying new ATS adapters. */
   dryRun: z.boolean().default(false),
   /** Delay between browser actions, to look and behave like a person. */

@@ -1,4 +1,5 @@
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { createCore } from "@aja/core";
 import { createSecretStore } from "@aja/llm";
 import { buildApp } from "./app.ts";
@@ -7,7 +8,8 @@ import { HOST, loadConfig } from "./config.ts";
 const config = loadConfig();
 const core = createCore({ dbPath: config.dbPath, filesDir: join(config.dataDir, "files") });
 const secrets = createSecretStore(join(config.dataDir, "secrets.json"));
-const app = await buildApp({ core, token: config.token, secrets: secrets.store, logger: true });
+const webDir = process.env.AJA_WEB_DIR ?? fileURLToPath(new URL("../../web/dist", import.meta.url));
+const app = await buildApp({ core, token: config.token, secrets: secrets.store, webDir, logger: true });
 
 const shutdown = async () => {
   await app.close();
@@ -19,4 +21,5 @@ process.on("SIGTERM", shutdown);
 
 await app.listen({ host: HOST, port: config.port });
 app.log.info(`Hub data dir: ${config.dataDir}`);
+app.log.info(`Open http://${HOST}:${config.port}`);
 if (secrets.kind === "file") app.log.warn("OS keychain unavailable; API keys are stored in secrets.json (mode 600)");
