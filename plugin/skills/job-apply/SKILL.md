@@ -32,6 +32,10 @@ The user edits the same data in the web app (http://127.0.0.1:4319), so it can c
 7. **EEO / voluntary self-identification:** `profile_get` with section `eeo` says whether the user opted in. If not,
    choose "decline to self-identify" (or the closest option).
 8. **Every submission needs the user's explicit confirmation.** Show what will be submitted and wait for a clear yes.
+   In the browser, `form_submit` shows a review bar and only the user's click there submits; you cannot submit any
+   other way.
+9. **No CAPTCHA or login workarounds.** If `form_snapshot` or `form_autofill` reports `blockers`, tell the user what
+   they need to do in the browser and wait.
 
 ## Answering application questions
 
@@ -45,6 +49,29 @@ The user edits the same data in the web app (http://127.0.0.1:4319), so it can c
 5. Attach the default resume from `documents_list` unless the user picks another.
 
 If the user pastes questions from a form, answer them this way and present the results as a list they can copy.
+
+## Filling an application in the browser
+
+Needs the Chrome extension paired (check `browser_status`).
+
+1. `browser_open` the application URL (or use the `tabId` the user points you to). If the page is a job posting, find
+   and `page_click` its Apply button, or `page_read` it for the job title, company and country.
+2. `form_autofill` with `company` and `jobCountry`. It fills everything the profile and exact saved answers cover,
+   attaches the default resume, and leaves values the site pre-filled.
+3. For each `unresolved` field: look at its `reason` and `suggestions`, call `answers_search`, and use a match only if
+   it really answers the same question and fits one of the field's `options`. Collect the rest and ask the user in
+   one message; `answers_save` each new answer.
+4. `form_fill` the values (option `value` for selects/radios). Check `valueAfter` and any `failed` entries.
+5. Multi-step forms: `page_click` the Next/Continue button, then repeat from step 2 on the new step.
+6. `form_snapshot` to check for validation `errors` and empty required fields; fix them.
+7. Summarize the answers for the user, then `form_submit`. Handle the result:
+   - `submitted`: `page_read` to confirm the success message and tell the user.
+   - `rejected`: apply the user's note, then `form_submit` again.
+   - `incomplete`: fill the listed fields.
+   - `timeout`: ask the user whether to continue.
+   - `dry_run`: nothing was sent; tell the user.
+
+If the structure is unclear, `page_screenshot` shows what the user sees.
 
 ## Importing a resume
 
@@ -67,3 +94,11 @@ If the web app has no LLM connected, you do the parsing:
 | `profile_item_*` | Add/update/remove experience, education, skills, …        |
 | `documents_list` | Pick the resume / cover letter to attach                  |
 | `changes_recent` | Show the user what changed recently and by whom           |
+| `browser_status` | Is the extension connected; open tabs                     |
+| `browser_open`   | Open an application in a new tab                          |
+| `form_autofill`  | Fill everything known; returns what's left                |
+| `form_snapshot`  | Read fields, buttons, errors, blockers                    |
+| `form_fill`      | Set specific fields                                       |
+| `form_upload`    | Attach a stored document                                  |
+| `page_click`     | Next / Continue / Add (never submit)                      |
+| `form_submit`    | Hand off to the user's confirm click                      |
