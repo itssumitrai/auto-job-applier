@@ -1,0 +1,11 @@
+{
+  "name": "auto-job-applier",
+  "owner": { "name": "Sumit Rai" },
+  "plugins": [
+    {
+      "name": "auto-job-applier",
+      "source": "./plugin",
+      "description": "Fill job applications from your local Auto Job Applier profile and answer bank."
+    }
+  ]
+}

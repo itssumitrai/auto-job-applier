@@ -20,3 +20,28 @@ export function normalizeCompany(company: string): string {
     .trim()
     .replace(/\s+/g, " ");
 }
+
+const STOPWORDS = new Set(
+  "a an the and or of to in on for with at by from is are was were be been do does did you your yours i me my we our this that it as if please".split(
+    " ",
+  ),
+);
+
+/** Content words of a question, for similarity scoring. */
+export function questionTokens(question: string): Set<string> {
+  return new Set(
+    normalizeQuestion(question)
+      .split(" ")
+      .filter((t) => t.length > 1 && !STOPWORDS.has(t)),
+  );
+}
+
+/** Dice similarity of two questions' content words, 0..1 (kinder than Jaccard to short questions). */
+export function questionSimilarity(a: string, b: string): number {
+  const ta = questionTokens(a);
+  const tb = questionTokens(b);
+  if (ta.size === 0 || tb.size === 0) return 0;
+  let shared = 0;
+  for (const t of ta) if (tb.has(t)) shared++;
+  return (2 * shared) / (ta.size + tb.size);
+}

@@ -1,6 +1,7 @@
 import type { AppSettings, Eeo, Preferences } from "@aja/core/schemas";
 import { type FieldDef, FieldForm } from "../components/field-form.tsx";
 import { LlmConnectionsList } from "../components/llm-connections.tsx";
+import { McpSetupPanel } from "../components/mcp-setup.tsx";
 import { Alert, Card, Checkbox, PageHeader, Spinner } from "../components/ui.tsx";
 import { errorMessage } from "../lib/api.ts";
 import { useAppSettings, useEeo, usePreferences } from "../lib/queries.ts";
@@ -144,6 +145,12 @@ export function SettingsPage() {
   return (
     <div className="space-y-6">
       <PageHeader title="Settings" />
+      <Card title="Connect your AI client">
+        <p className="mb-3 text-sm text-muted">
+          Any MCP-capable client can read your profile and answers and fill applications.
+        </p>
+        <McpSetupPanel />
+      </Card>
       <Card title="LLM connections">
         <p className="mb-3 text-sm text-muted">
           Used inside the app for resume parsing. Any provider works, including local models. Your chat client (Claude

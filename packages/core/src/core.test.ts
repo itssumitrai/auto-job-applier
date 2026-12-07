@@ -123,6 +123,30 @@ describe("answers", () => {
     expect(core.answers.findExact("Why do you want to work here?")?.answer).toBe("Generic");
   });
 
+  it("searches exact first, then similar wording, excluding other companies", () => {
+    core.answers.save(
+      { question: "Do you require visa sponsorship?", answer: false, answerType: "boolean" },
+      { source: "web" },
+    );
+    core.answers.save({ question: "What is your notice period?", answer: "2 weeks" }, { source: "web" });
+    core.answers.save(
+      { question: "Will you now or in the future require sponsorship for employment visa status?", answer: "no" },
+      { source: "web" },
+    );
+    core.answers.save({ question: "Why Acme?", answer: "x", scope: "company", company: "Acme" }, { source: "web" });
+
+    const exact = core.answers.search("Do you require visa sponsorship? *");
+    expect(exact[0]).toMatchObject({ match: "exact", score: 1 });
+    expect(exact.map((m) => m.answer.question)).not.toContain("What is your notice period?");
+
+    const similar = core.answers.search("Do you need visa sponsorship to work here?");
+    expect(similar[0]?.match).toBe("similar");
+    expect(similar[0]?.answer.question).toBe("Do you require visa sponsorship?");
+
+    expect(core.answers.search("Why Acme?", { company: "Globex" })).toEqual([]);
+    expect(core.answers.search("Why Acme?", { company: "Acme Inc" })[0]?.match).toBe("exact");
+  });
+
   it("requires a company for company scope", () => {
     expect(() => core.answers.save({ question: "Q", answer: "A", scope: "company" }, { source: "web" })).toThrow();
   });

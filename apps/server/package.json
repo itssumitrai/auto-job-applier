@@ -5,7 +5,8 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./config": "./src/config.ts"
+    "./config": "./src/config.ts",
+    "./main": "./src/main.ts"
   },
   "scripts": {
     "dev": "tsx watch src/main.ts",
@@ -19,6 +20,7 @@
     "@aja/resume-parser": "workspace:*",
     "@fastify/multipart": "^10.1.9",
     "@fastify/static": "^11.0.0",
+    "@modelcontextprotocol/sdk": "^1.32.2",
     "fastify": "^5.12.8",
     "zod": "^4.6.7"
   },

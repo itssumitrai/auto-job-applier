@@ -2,6 +2,7 @@ import type { Core } from "@aja/core";
 import type { SecretStore } from "@aja/llm";
 import Fastify, { type FastifyInstance } from "fastify";
 import { createLlmRuntime } from "./llm.ts";
+import { createMcpContext } from "./mcp/context.ts";
 import { registerAuth } from "./plugins/auth.ts";
 import { registerAnswerRoutes } from "./routes/answers.ts";
 import { registerDocumentRoutes } from "./routes/documents.ts";
@@ -9,6 +10,8 @@ import { registerErrorHandler } from "./routes/errors.ts";
 import { registerEventRoutes } from "./routes/events.ts";
 import { registerHealthRoutes } from "./routes/health.ts";
 import { registerLlmRoutes } from "./routes/llm.ts";
+import { registerMcpRoutes } from "./routes/mcp.ts";
+import { registerMcpSetupRoutes } from "./routes/mcp-setup.ts";
 import { registerProfileRoutes } from "./routes/profile.ts";
 import { registerResumeRoutes } from "./routes/resume.ts";
 import { registerSettingsRoutes } from "./routes/settings.ts";
@@ -18,12 +21,28 @@ export interface AppOptions {
   core: Core;
   token: string;
   secrets: SecretStore;
+  /** job-apply SKILL.md, served as MCP prompts. */
+  skillPath?: string;
+  /** For the client setup page: where MCP is reachable and where the stdio proxy and plugin live. */
+  mcpUrl?: string;
+  stdioProxyPath?: string;
+  pluginDir?: string;
   /** Built web UI to serve (apps/web/dist); omitted in tests. */
   webDir?: string;
   logger?: boolean;
 }
 
-export async function buildApp({ core, token, secrets, webDir, logger = false }: AppOptions): Promise<FastifyInstance> {
+export async function buildApp({
+  core,
+  token,
+  secrets,
+  skillPath,
+  mcpUrl = "http://127.0.0.1:4319/mcp",
+  stdioProxyPath,
+  pluginDir,
+  webDir,
+  logger = false,
+}: AppOptions): Promise<FastifyInstance> {
   const app = Fastify({ logger });
   registerErrorHandler(app);
   registerAuth(app, token);
@@ -36,6 +55,8 @@ export async function buildApp({ core, token, secrets, webDir, logger = false }:
   const llm = createLlmRuntime(core, secrets);
   registerLlmRoutes(app, core, secrets, llm);
   registerResumeRoutes(app, core, llm);
+  registerMcpRoutes(app, createMcpContext(core, skillPath));
+  registerMcpSetupRoutes(app, { mcpUrl, token, stdioProxyPath, pluginDir, skillPath });
   if (webDir) await registerWebRoutes(app, webDir, token);
   return app;
 }

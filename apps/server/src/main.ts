@@ -9,7 +9,18 @@ const config = loadConfig();
 const core = createCore({ dbPath: config.dbPath, filesDir: join(config.dataDir, "files") });
 const secrets = createSecretStore(join(config.dataDir, "secrets.json"));
 const webDir = process.env.AJA_WEB_DIR ?? fileURLToPath(new URL("../../web/dist", import.meta.url));
-const app = await buildApp({ core, token: config.token, secrets: secrets.store, webDir, logger: true });
+const skillPath = fileURLToPath(new URL("../../../plugin/skills/job-apply/SKILL.md", import.meta.url));
+const app = await buildApp({
+  core,
+  token: config.token,
+  secrets: secrets.store,
+  skillPath,
+  mcpUrl: `http://${HOST}:${config.port}/mcp`,
+  stdioProxyPath: fileURLToPath(new URL("../../mcp-stdio/bin/aja-mcp.js", import.meta.url)),
+  pluginDir: fileURLToPath(new URL("../../../plugin", import.meta.url)),
+  webDir,
+  logger: true,
+});
 
 const shutdown = async () => {
   await app.close();

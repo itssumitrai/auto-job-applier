@@ -20,7 +20,7 @@ A local-first, single-user system that helps an LLM apply to jobs on the user's 
 ```
 apps/        server, web, extension, mcp-stdio
 packages/    core, llm, resume-parser, form-engine, ats-adapters, scanner, protocol
-plugin/      .claude-plugin/plugin.json, .mcp.json, skills/job-apply/
+plugin/      .claude-plugin/plugin.json, .mcp.json, skills/job-apply/SKILL.md (marketplace: .claude-plugin/)
 fixtures/    saved ATS form HTML for e2e tests
 docs/        PLAN.md, adr/
 ```
@@ -40,6 +40,7 @@ Package manager is **pnpm** (workspaces + Turborepo). Run from the repo root.
 | Typecheck                 | `pnpm typecheck`                      |
 | New DB migration          | `pnpm --filter @aja/core db:generate` |
 | Single package            | `pnpm --filter @aja/<name> <script>`  |
+| MCP stdio proxy           | `node apps/mcp-stdio/bin/aja-mcp.js`  |
 
 Run `pnpm lint && pnpm typecheck && pnpm test` before declaring a change done.
 
