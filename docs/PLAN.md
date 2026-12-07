@@ -7,10 +7,10 @@ Status: draft v2 · 2026-12-05
 | #   | Decision                                                                                                  |
 | --- | --------------------------------------------------------------------------------------------------------- |
 | D1  | **Chrome only** (MV3). No Firefox build planned.                                                          |
-| D2  | **LLM-agnostic.** Nothing may require a specific vendor. The user connects an LLM of their choice during |
-|     | onboarding (cloud API key or a local model); the MCP server and skill work with any MCP-capable client.  |
+| D2  | **LLM-agnostic.** Nothing may require a specific vendor. The user connects an LLM of their choice during  |
+|     | onboarding (cloud API key or a local model); the MCP server and skill work with any MCP-capable client.   |
 | D3  | **Every submission requires explicit user confirmation.** Not a setting — there is no way to turn it off. |
-| D4  | **Job boards beyond LinkedIn are deferred.** v1 ships a pluggable connector interface plus the public    |
+| D4  | **Job boards beyond LinkedIn are deferred.** v1 ships a pluggable connector interface plus the public     |
 |     | ATS board feeds; more boards are added later as connectors.                                               |
 
 ## 1. Goals
@@ -72,21 +72,21 @@ The MCP server, the REST API, the extension bridge, and the scanner all live in 
 
 ### Tech stack (one language end to end)
 
-| Concern            | Choice                                                         | Reason                                   |
-| ------------------ | -------------------------------------------------------------- | ---------------------------------------- |
-| Language           | TypeScript (strict, ESM), Node 24                              | Shared types across all 5 parts          |
-| Monorepo           | pnpm workspaces + Turborepo                                    | Already installed; fast cached builds    |
-| Hub HTTP           | Fastify + `@fastify/websocket`                                 | Mature, typed, plugin model              |
-| MCP                | `@modelcontextprotocol/sdk` (Streamable HTTP + stdio)          | Official SDK                             |
-| DB                 | SQLite (`better-sqlite3`, WAL) + Drizzle ORM + drizzle-kit     | Local-first, migrations, zero ops        |
-| Validation         | Zod (single source of truth → DB types, API, MCP tool schemas) |                                          |
-| Web UI             | React + Vite + TanStack Query/Router + shadcn/ui               | Served as static files by the Hub        |
-| Extension          | WXT (MV3, Chrome)                                              | HMR, typed messaging                     |
-| Resume extraction  | `unpdf` (PDF), `mammoth` (DOCX)                                | Pure JS                                  |
-| LLM access         | Vercel AI SDK (`ai`) behind our own `packages/llm` interface   | One API over Anthropic, OpenAI, Google,  |
-|                    |                                                                | OpenRouter, Ollama, any OpenAI-compatible |
-| Tests              | Vitest (unit/integration), Playwright (UI + extension e2e)     |                                          |
-| Lint/format        | Biome                                                          | One fast tool                            |
+| Concern           | Choice                                                         | Reason                                    |
+| ----------------- | -------------------------------------------------------------- | ----------------------------------------- |
+| Language          | TypeScript (strict, ESM), Node 24                              | Shared types across all 5 parts           |
+| Monorepo          | pnpm workspaces + Turborepo                                    | Already installed; fast cached builds     |
+| Hub HTTP          | Fastify + `@fastify/websocket`                                 | Mature, typed, plugin model               |
+| MCP               | `@modelcontextprotocol/sdk` (Streamable HTTP + stdio)          | Official SDK                              |
+| DB                | SQLite (`better-sqlite3`, WAL) + Drizzle ORM + drizzle-kit     | Local-first, migrations, zero ops         |
+| Validation        | Zod (single source of truth → DB types, API, MCP tool schemas) |                                           |
+| Web UI            | React + Vite + TanStack Query/Router + shadcn/ui               | Served as static files by the Hub         |
+| Extension         | WXT (MV3, Chrome)                                              | HMR, typed messaging                      |
+| Resume extraction | `unpdf` (PDF), `mammoth` (DOCX)                                | Pure JS                                   |
+| LLM access        | Vercel AI SDK (`ai`) behind our own `packages/llm` interface   | One API over Anthropic, OpenAI, Google,   |
+|                   |                                                                | OpenRouter, Ollama, any OpenAI-compatible |
+| Tests             | Vitest (unit/integration), Playwright (UI + extension e2e)     |                                           |
+| Lint/format       | Biome                                                          | One fast tool                             |
 
 ## 3. Repository layout
 
@@ -120,33 +120,33 @@ All tables have `id`, `created_at`, `updated_at`. Every write to profile/answers
 `change_log` (entity, field, old, new, source = `web|mcp|resume_import`) so the user can see and undo what the LLM
 changed.
 
-| Table               | Purpose / key columns                                                                                    |
-| ------------------- | -------------------------------------------------------------------------------------------------------- |
-| `profile`           | Singleton. Name parts, preferred name, pronouns, email, phone, address, links (LinkedIn, GitHub, site), |
-|                     | headline, summary, work authorization (per country), sponsorship needed, notice period, salary          |
-|                     | expectations, relocation, start date                                                                     |
-| `experience`        | company, title, location, start/end, current, description, highlights[]                                  |
-| `education`         | school, degree, field, start/end, GPA (optional)                                                         |
-| `skills`            | name, category, years, level                                                                             |
-| `projects`, `certifications`, `languages`, `publications`                                                 |
-| `eeo`               | Opt-in voluntary disclosures (gender, ethnicity, veteran, disability). Default: "decline to answer"      |
-| `documents`         | kind (`resume`, `cover_letter`, `transcript`, `other`), file path, mime, sha256, is_default, parsed_text |
-| `answers`           | The question bank: `question` (as seen), `normalized_key`, `canonical_key` (e.g. `work_auth.us`),       |
-|                     | `answer`, `answer_type` (text/bool/number/date/choice/multi), `scope` (`global`/`company`/`job`),       |
-|                     | `scope_ref`, `tags[]`, `source`, `use_count`, `last_used_at`                                             |
-| `pending_questions` | Unanswered questions raised during unattended runs: question, field type, options[], job_id, status     |
-| `jobs`              | source, external_id, title, company, location, remote, salary, description, `listing_url`, `apply_url`, |
-|                     | `ats` (detected), score, status (`discovered → queued → in_progress → needs_input → submitted`         |
-|                     | / `skipped` / `failed` / `duplicate`), dedupe hash (company + normalized title + location)              |
-| `applications`      | job_id, started/finished, status, filled_fields JSON (field → value → source), screenshots[], notes     |
-| `scan_sources`      | type (`linkedin_search`, `greenhouse_board`, `lever_board`, `ashby_board`, `workday`, `hn_hiring`,      |
-|                     | `rss`), config JSON, schedule, last_run_at                                                               |
-| `preferences`       | target titles, keywords, exclude keywords/companies, locations, remote policy, min salary, seniority,   |
-|                     | daily application cap                                                                                    |
-| `llm_connections`   | provider, base URL, model, key reference (secret itself in the OS keychain), capabilities detected     |
-|                     | (structured output, tool calling), last test result; one marked default                                  |
-| `settings`          | Hub token, `dry_run`, pacing delays. (Submit confirmation is not a setting — it is always on.)          |
-| `change_log`        | audit trail described above                                                                              |
+| Table                                                     | Purpose / key columns                                                                                    |
+| --------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `profile`                                                 | Singleton. Name parts, preferred name, pronouns, email, phone, address, links (LinkedIn, GitHub, site),  |
+|                                                           | headline, summary, work authorization (per country), sponsorship needed, notice period, salary           |
+|                                                           | expectations, relocation, start date                                                                     |
+| `experience`                                              | company, title, location, start/end, current, description, highlights[]                                  |
+| `education`                                               | school, degree, field, start/end, GPA (optional)                                                         |
+| `skills`                                                  | name, category, years, level                                                                             |
+| `projects`, `certifications`, `languages`, `publications` |
+| `eeo`                                                     | Opt-in voluntary disclosures (gender, ethnicity, veteran, disability). Default: "decline to answer"      |
+| `documents`                                               | kind (`resume`, `cover_letter`, `transcript`, `other`), file path, mime, sha256, is_default, parsed_text |
+| `answers`                                                 | The question bank: `question` (as seen), `normalized_key`, `canonical_key` (e.g. `work_auth.us`),        |
+|                                                           | `answer`, `answer_type` (text/bool/number/date/choice/multi), `scope` (`global`/`company`/`job`),        |
+|                                                           | `scope_ref`, `tags[]`, `source`, `use_count`, `last_used_at`                                             |
+| `pending_questions`                                       | Unanswered questions raised during unattended runs: question, field type, options[], job_id, status      |
+| `jobs`                                                    | source, external_id, title, company, location, remote, salary, description, `listing_url`, `apply_url`,  |
+|                                                           | `ats` (detected), score, status (`discovered → queued → in_progress → needs_input → submitted`           |
+|                                                           | / `skipped` / `failed` / `duplicate`), dedupe hash (company + normalized title + location)               |
+| `applications`                                            | job_id, started/finished, status, filled_fields JSON (field → value → source), screenshots[], notes      |
+| `scan_sources`                                            | type (`linkedin_search`, `greenhouse_board`, `lever_board`, `ashby_board`, `workday`, `hn_hiring`,       |
+|                                                           | `rss`), config JSON, schedule, last_run_at                                                               |
+| `preferences`                                             | target titles, keywords, exclude keywords/companies, locations, remote policy, min salary, seniority,    |
+|                                                           | daily application cap                                                                                    |
+| `llm_connections`                                         | provider, base URL, model, key reference (secret itself in the OS keychain), capabilities detected       |
+|                                                           | (structured output, tool calling), last test result; one marked default                                  |
+| `settings`                                                | Hub token, `dry_run`, pacing delays. (Submit confirmation is not a setting — it is always on.)           |
+| `change_log`                                              | audit trail described above                                                                              |
 
 **"Latest data always" guarantee:** no layer caches profile or answers. MCP tools and the extension read through
 `core` services on every call; the web UI uses TanStack Query with invalidation on mutations plus a Hub
@@ -175,7 +175,7 @@ with a local Ollama model and apply with Claude Code, Codex, Cursor, or anything
 1. Upload (PDF/DOCX, ≤10 MB) → store in `files/resumes/<sha256>.<ext>`, row in `documents`.
 2. Extract text (`unpdf` / `mammoth`); keep it in `documents.parsed_text`.
 3. Structure it with the connected LLM via `llm.generateObject` and the Zod-derived `Profile` schema → validated.
-   - **No in-app LLM:** the web UI shows "Open your MCP client and say *import my resume*". The MCP tool
+   - **No in-app LLM:** the web UI shows "Open your MCP client and say _import my resume_". The MCP tool
      `resume_get_unparsed` returns the text and schema; `profile_import` accepts the structured result, which then
      lands in the same review screen.
    - Heuristic fallback for email/phone/links via regex so something useful always lands.
@@ -216,46 +216,46 @@ JSON (token-frugal) with a short text summary.
 
 **Profile & answers**
 
-| Tool                                    | Description                                                                         |
-| --------------------------------------- | ----------------------------------------------------------------------------------- |
-| `profile_get(sections?)`                | Current profile (all or selected sections)                                          |
-| `profile_update(patch, reason)`         | Apply a user-confirmed change; logged with `source=mcp`                             |
-| `answers_search(question, options?, field_type?, company?)` | Ranked matches with confidence + suggested option mapping       |
-| `answers_save(question, answer, answer_type, scope?, company?, tags?)` | Save a new/updated answer                            |
-| `questions_defer(job_id, question, field_type, options?)` | Create a pending question for the web inbox (unattended mode)      |
-| `documents_list()` / `document_select(job_id?)` | Which resume/cover letter to use                                            |
-| `resume_get_unparsed()` / `profile_import(data)` | No-API-key parsing path                                                    |
+| Tool                                                                   | Description                                                   |
+| ---------------------------------------------------------------------- | ------------------------------------------------------------- |
+| `profile_get(sections?)`                                               | Current profile (all or selected sections)                    |
+| `profile_update(patch, reason)`                                        | Apply a user-confirmed change; logged with `source=mcp`       |
+| `answers_search(question, options?, field_type?, company?)`            | Ranked matches with confidence + suggested option mapping     |
+| `answers_save(question, answer, answer_type, scope?, company?, tags?)` | Save a new/updated answer                                     |
+| `questions_defer(job_id, question, field_type, options?)`              | Create a pending question for the web inbox (unattended mode) |
+| `documents_list()` / `document_select(job_id?)`                        | Which resume/cover letter to use                              |
+| `resume_get_unparsed()` / `profile_import(data)`                       | No-API-key parsing path                                       |
 
 **Browser (via extension)**
 
-| Tool                                    | Description                                                                         |
-| --------------------------------------- | ----------------------------------------------------------------------------------- |
-| `browser_status()`                      | Is the extension connected; which tabs are controlled                               |
-| `browser_open(url)` → `tab_id`          | Open a controlled tab                                                               |
-| `page_read(tab_id)`                     | Readable text of the page (job description, confirmation messages)                 |
-| `form_snapshot(tab_id)`                 | Structured form model: fields (id, label, type, required, options, current value,   |
-|                                         | error), step indicator, buttons, detected ATS, blockers (`captcha`, `login`, …)     |
-| `form_autofill(tab_id)`                 | Deterministic fill of everything matchable from profile + answer bank;             |
-|                                         | returns `filled[]` and `unresolved[]` (fields needing the LLM / user)              |
-| `form_fill(tab_id, fills[])`            | Fill specific fields `{field_id, value}`; returns per-field result + validation    |
-| `form_upload(tab_id, field_id, document_id)` | Attach a stored file to a file input                                           |
-| `page_click(tab_id, element_id)`        | Click Next/Continue/Add-another etc.                                                |
-| `page_screenshot(tab_id)`               | PNG of the viewport (for verification and the application log)                     |
-| `form_submit(tab_id, job_id)`           | Request final submit. **Always** shows a confirm bar in the extension (summary of  |
-|                                         | filled values + screenshot) and waits for the user's click; returns `confirmed`,   |
-|                                         | `rejected` (with the user's note), or `timeout`. No-op in dry-run mode.            |
+| Tool                                         | Description                                                                       |
+| -------------------------------------------- | --------------------------------------------------------------------------------- |
+| `browser_status()`                           | Is the extension connected; which tabs are controlled                             |
+| `browser_open(url)` → `tab_id`               | Open a controlled tab                                                             |
+| `page_read(tab_id)`                          | Readable text of the page (job description, confirmation messages)                |
+| `form_snapshot(tab_id)`                      | Structured form model: fields (id, label, type, required, options, current value, |
+|                                              | error), step indicator, buttons, detected ATS, blockers (`captcha`, `login`, …)   |
+| `form_autofill(tab_id)`                      | Deterministic fill of everything matchable from profile + answer bank;            |
+|                                              | returns `filled[]` and `unresolved[]` (fields needing the LLM / user)             |
+| `form_fill(tab_id, fills[])`                 | Fill specific fields `{field_id, value}`; returns per-field result + validation   |
+| `form_upload(tab_id, field_id, document_id)` | Attach a stored file to a file input                                              |
+| `page_click(tab_id, element_id)`             | Click Next/Continue/Add-another etc.                                              |
+| `page_screenshot(tab_id)`                    | PNG of the viewport (for verification and the application log)                    |
+| `form_submit(tab_id, job_id)`                | Request final submit. **Always** shows a confirm bar in the extension (summary of |
+|                                              | filled values + screenshot) and waits for the user's click; returns `confirmed`,  |
+|                                              | `rejected` (with the user's note), or `timeout`. No-op in dry-run mode.           |
 
 **Jobs & queue**
 
-| Tool                                    | Description                                                                         |
-| --------------------------------------- | ----------------------------------------------------------------------------------- |
-| `jobs_list(filters)`                    | Browse discovered jobs                                                              |
-| `jobs_add(urls[], label?, priority?)`   | Add one or many job links (same pipeline as the web bulk import, see 5.8.1)         |
-| `jobs_import_status(batch_id)`          | Progress and per-link results of a bulk import                                      |
-| `queue_next()`                          | Claim the next queued job (atomically sets `in_progress`)                           |
-| `application_log(job_id, status, notes?)` | Record outcome: `submitted`, `needs_input`, `skipped`, `failed`                   |
-| `scan_run(source_id?)`                  | Trigger a scan                                                                      |
-| `cover_letter_context(job_id)`          | JD + relevant profile excerpts for writing a tailored cover letter                  |
+| Tool                                      | Description                                                                 |
+| ----------------------------------------- | --------------------------------------------------------------------------- |
+| `jobs_list(filters)`                      | Browse discovered jobs                                                      |
+| `jobs_add(urls[], label?, priority?)`     | Add one or many job links (same pipeline as the web bulk import, see 5.8.1) |
+| `jobs_import_status(batch_id)`            | Progress and per-link results of a bulk import                              |
+| `queue_next()`                            | Claim the next queued job (atomically sets `in_progress`)                   |
+| `application_log(job_id, status, notes?)` | Record outcome: `submitted`, `needs_input`, `skipped`, `failed`             |
+| `scan_run(source_id?)`                    | Trigger a scan                                                              |
+| `cover_letter_context(job_id)`            | JD + relevant profile excerpts for writing a tailored cover letter          |
 
 MCP **resources** (read-only, cheap context): `profile://summary`, `answers://index`, `job://{id}`.
 MCP **prompts**: `apply-to-job`, `work-the-queue` (mirrors the skill for clients without skills).
@@ -310,13 +310,13 @@ A generic adapter handles unknown sites using the form engine alone.
 Every source implements one `JobSourceConnector` interface (`validateConfig`, `fetch(since) → RawJob[]`,
 `normalize`), registered by type, so new boards are additive. v1 connectors:
 
-| Source                         | Method                                                                         |
-| ------------------------------ | ------------------------------------------------------------------------------ |
-| LinkedIn                       | **Via the extension in the user's own logged-in browser**: open the user's    |
-|                                | saved search URL, read result cards page by page, slow pacing, hard daily cap |
-| Greenhouse / Lever / Ashby     | Public job-board JSON APIs per company (user maintains a company watchlist)    |
-| Manual links                   | Single or bulk links added in the web UI (see 5.8.1), via the LLM, or from    |
-|                                | the extension's "Add this page" button                                         |
+| Source                     | Method                                                                        |
+| -------------------------- | ----------------------------------------------------------------------------- |
+| LinkedIn                   | **Via the extension in the user's own logged-in browser**: open the user's    |
+|                            | saved search URL, read result cards page by page, slow pacing, hard daily cap |
+| Greenhouse / Lever / Ashby | Public job-board JSON APIs per company (user maintains a company watchlist)   |
+| Manual links               | Single or bulk links added in the web UI (see 5.8.1), via the LLM, or from    |
+|                            | the extension's "Add this page" button                                        |
 
 Deferred (D4): Workday tenants, HN "Who is hiring", RSS, Indeed, Wellfound, Dice, regional boards.
 
@@ -351,11 +351,11 @@ Many users already have a list of jobs they want. The web UI makes that a first-
 2. **Deduplicate** within the batch and against existing `jobs` (by canonical URL, then by
    company + title + location hash). Duplicates are shown, not silently dropped.
 3. **Classify** each link:
-   - *Job posting on a known ATS* → ATS detected from URL.
-   - *Company job board* (e.g. `boards.greenhouse.io/acme`) → offer "add as a scan source" instead of a job.
-   - *LinkedIn job* → resolve the external apply URL via the extension, or mark as Easy Apply.
-   - *Unknown site* → generic.
-   - *Not a job* / unreachable → flagged with the reason.
+   - _Job posting on a known ATS_ → ATS detected from URL.
+   - _Company job board_ (e.g. `boards.greenhouse.io/acme`) → offer "add as a scan source" instead of a job.
+   - _LinkedIn job_ → resolve the external apply URL via the extension, or mark as Easy Apply.
+   - _Unknown site_ → generic.
+   - _Not a job_ / unreachable → flagged with the reason.
 4. **Enrich:** title, company, location, description.
    - Known ATS → its public JSON API (fast, reliable).
    - Otherwise → Hub fetches the page and reads JSON-LD `JobPosting` / OpenGraph metadata.
@@ -402,7 +402,7 @@ Contents:
 3. **Queue mode:** `queue_next` until empty or cap reached. Each job is filled and then waits at the confirm bar;
    the user confirms in the side panel and the loop moves on. In **unattended** mode, unknown questions →
    `questions_defer` + `application_log(needs_input)` + move on; never guess.
-4. **Rules:** never fabricate facts; never alter facts to "fit" a JD; free-text answers may be *written* from profile
+4. **Rules:** never fabricate facts; never alter facts to "fit" a JD; free-text answers may be _written_ from profile
    facts (e.g. "Why this company?") but are shown to the user before saving as reusable answers; use the latest
    data (always call tools, don't rely on earlier turns); every submit needs the user's confirmation; stop on blockers;
    sensitive fields (SSN, DOB, bank details) are never stored and always asked for each time or skipped.
@@ -478,14 +478,14 @@ Each phase ends with a demoable result and its tests green in CI.
 
 ## 7. Testing strategy
 
-| Layer          | What                                                                                 |
-| -------------- | ------------------------------------------------------------------------------------ |
+| Layer          | What                                                                                |
+| -------------- | ----------------------------------------------------------------------------------- |
 | Unit           | form-engine classification/matching (label corpus), option mapping, scoring, dedupe |
 | Integration    | core services on in-memory SQLite; REST routes via `fastify.inject`; MCP tools via  |
-|                | the SDK's in-memory client transport                                                 |
+|                | the SDK's in-memory client transport                                                |
 | Extension e2e  | Playwright + unpacked extension against `fixtures/forms/*` served locally           |
-| Resume parsing | Golden-file tests on a set of anonymized resumes; LLM calls recorded/mocked          |
-| Skill          | Scripted transcripts: run Claude Code headless against fixtures, assert outcomes     |
+| Resume parsing | Golden-file tests on a set of anonymized resumes; LLM calls recorded/mocked         |
+| Skill          | Scripted transcripts: run Claude Code headless against fixtures, assert outcomes    |
 
 Never run tests against live job sites; capture new fixtures instead (`pnpm fixtures:capture <url>` saves sanitized
 HTML).
@@ -503,16 +503,16 @@ HTML).
 
 ## 9. Risks
 
-| Risk                                          | Mitigation                                                              |
-| --------------------------------------------- | ----------------------------------------------------------------------- |
-| ATS DOM changes break adapters                | Generic adapter fallback + LLM handles unresolved fields; fixture tests |
-| LinkedIn account restriction                  | Opt-in, low caps, human pacing, prefer ATS APIs                         |
-| CAPTCHAs / bot checks                         | Detect and hand off to the user; never bypass                           |
-| Low-quality mass applications                 | Scoring threshold, daily cap, review queue before applying              |
-| LLM fabricating answers                       | Skill rules + only `answers_*`/`profile_*` as sources + user prompts    |
-| MV3 worker suspension drops the bridge        | WebSocket keepalive + alarms + Hub-side request timeouts and retries   |
-| Weak/local models mis-parse or misuse tools   | Capability test at connect time, Zod validation + repair retry, review |
-|                                               | screen before saving, deterministic `form_autofill` does most filling  |
+| Risk                                        | Mitigation                                                              |
+| ------------------------------------------- | ----------------------------------------------------------------------- |
+| ATS DOM changes break adapters              | Generic adapter fallback + LLM handles unresolved fields; fixture tests |
+| LinkedIn account restriction                | Opt-in, low caps, human pacing, prefer ATS APIs                         |
+| CAPTCHAs / bot checks                       | Detect and hand off to the user; never bypass                           |
+| Low-quality mass applications               | Scoring threshold, daily cap, review queue before applying              |
+| LLM fabricating answers                     | Skill rules + only `answers_*`/`profile_*` as sources + user prompts    |
+| MV3 worker suspension drops the bridge      | WebSocket keepalive + alarms + Hub-side request timeouts and retries    |
+| Weak/local models mis-parse or misuse tools | Capability test at connect time, Zod validation + repair retry, review  |
+|                                             | screen before saving, deterministic `form_autofill` does most filling   |
 
 ## 10. Open questions
 

@@ -29,17 +29,17 @@ docs/        PLAN.md, adr/
 
 Package manager is **pnpm** (workspaces + Turborepo). Run from the repo root.
 
-| Task                       | Command                                   |
-| -------------------------- | ----------------------------------------- |
-| Install                    | `pnpm install`                            |
-| Dev (Hub + web + ext)      | `pnpm dev`                                |
-| Build                      | `pnpm build`                              |
-| Test (unit + integration)  | `pnpm test`                               |
-| E2E (Playwright)           | `pnpm test:e2e`                           |
-| Lint + format check        | `pnpm lint`                               |
-| Typecheck                  | `pnpm typecheck`                          |
-| New DB migration           | `pnpm --filter @aja/core db:generate`     |
-| Single package             | `pnpm --filter @aja/<name> <script>`      |
+| Task                      | Command                               |
+| ------------------------- | ------------------------------------- |
+| Install                   | `pnpm install`                        |
+| Dev (Hub + web + ext)     | `pnpm dev`                            |
+| Build                     | `pnpm build`                          |
+| Test (unit + integration) | `pnpm test`                           |
+| E2E (Playwright)          | `pnpm test:e2e`                       |
+| Lint + format check       | `pnpm lint`                           |
+| Typecheck                 | `pnpm typecheck`                      |
+| New DB migration          | `pnpm --filter @aja/core db:generate` |
+| Single package            | `pnpm --filter @aja/<name> <script>`  |
 
 Run `pnpm lint && pnpm typecheck && pnpm test` before declaring a change done.
 
@@ -48,7 +48,11 @@ Run `pnpm lint && pnpm typecheck && pnpm test` before declaring a change done.
 - TypeScript `strict`, ESM only, Node 24. No `any` without a comment explaining why.
 - **Zod schemas in `packages/core` are the single source of truth** for DB types, REST payloads, MCP tool
   input/output, and extension protocol messages. Don't hand-write duplicate types.
-- `async/await`, not raw promise chains. Handle errors explicitly; return typed results from services.
+- `async/await`, not raw promise chains, at the edges (HTTP, MCP, network). `@aja/core` services are synchronous
+  because `better-sqlite3` and its Drizzle transactions are (see `docs/adr/002-sqlite-drizzle.md`).
+- Every core write takes a `WriteContext` (`{ source }`) and records `change_log` rows in the same transaction.
+- Internal packages export TypeScript source (`"exports": "./src/index.ts"`) and import with `.ts` extensions;
+  the Hub runs under `tsx`.
 - Domain logic lives in `packages/*`; `apps/*` are thin adapters (routes, tool registrations, UI).
 - `form-engine` stays pure (no DOM, no I/O) so it runs in both Node and the extension and is easy to test.
 - Schema changes only through Drizzle migrations — never edit an applied migration.

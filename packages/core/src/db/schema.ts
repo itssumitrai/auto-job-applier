@@ -1,0 +1,148 @@
+import { sql } from "drizzle-orm";
+import { index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+import type { AnswerScope, AnswerType, AnswerValue } from "../schemas/answers.ts";
+import type { ChangeSource } from "../schemas/common.ts";
+import type { ItemKind } from "../schemas/items.ts";
+
+const id = () =>
+  text("id")
+    .primaryKey()
+    .$defaultFn(() => crypto.randomUUID());
+const createdAt = () =>
+  integer("created_at", { mode: "timestamp_ms" })
+    .notNull()
+    .$defaultFn(() => new Date());
+const updatedAt = () =>
+  integer("updated_at", { mode: "timestamp_ms" })
+    .notNull()
+    .$defaultFn(() => new Date());
+
+/**
+ * Singleton row (id = 1). `data` is validated by `profileSchema` on every read and write, so adding a profile field
+ * needs no migration. `lockedFields` lists fields the user edited by hand, which resume imports must not overwrite.
+ */
+export const profile = sqliteTable("profile", {
+  id: integer("id").primaryKey(),
+  data: text("data", { mode: "json" }).notNull().$type<Record<string, unknown>>(),
+  lockedFields: text("locked_fields", { mode: "json" }).notNull().$type<string[]>().default(sql`'[]'`),
+  updatedAt: updatedAt(),
+});
+
+/** List-shaped profile sections (experience, education, …); `data` is validated by `itemSchemas[kind]`. */
+export const profileItems = sqliteTable(
+  "profile_items",
+  {
+    id: id(),
+    kind: text("kind").notNull().$type<ItemKind>(),
+    data: text("data", { mode: "json" }).notNull().$type<Record<string, unknown>>(),
+    sortOrder: integer("sort_order").notNull().default(0),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("profile_items_kind_idx").on(t.kind, t.sortOrder)],
+);
+
+/** Voluntary self-identification. Only used when `optIn` is true; otherwise forms get "decline to answer". */
+export const eeo = sqliteTable("eeo", {
+  id: integer("id").primaryKey(),
+  optIn: integer("opt_in", { mode: "boolean" }).notNull().default(false),
+  data: text("data", { mode: "json" }).notNull().$type<Record<string, unknown>>(),
+  updatedAt: updatedAt(),
+});
+
+export const documents = sqliteTable("documents", {
+  id: id(),
+  kind: text("kind").notNull().$type<"resume" | "cover_letter" | "transcript" | "other">(),
+  filename: text("filename").notNull(),
+  mimeType: text("mime_type").notNull(),
+  sizeBytes: integer("size_bytes").notNull(),
+  sha256: text("sha256").notNull(),
+  storagePath: text("storage_path").notNull(),
+  isDefault: integer("is_default", { mode: "boolean" }).notNull().default(false),
+  parsedText: text("parsed_text"),
+  createdAt: createdAt(),
+});
+
+/** The answer bank: every form question the user has answered, reusable across applications. */
+export const answers = sqliteTable(
+  "answers",
+  {
+    id: id(),
+    question: text("question").notNull(),
+    normalizedKey: text("normalized_key").notNull(),
+    canonicalKey: text("canonical_key"),
+    answer: text("answer", { mode: "json" }).notNull().$type<AnswerValue>(),
+    answerType: text("answer_type").notNull().$type<AnswerType>(),
+    scope: text("scope").notNull().$type<AnswerScope>(),
+    /** Normalized company name for `company` scope, '' for `global` (keeps the unique index simple). */
+    scopeRef: text("scope_ref").notNull().default(""),
+    tags: text("tags", { mode: "json" }).notNull().$type<string[]>().default(sql`'[]'`),
+    source: text("source").notNull().$type<ChangeSource>(),
+    useCount: integer("use_count").notNull().default(0),
+    lastUsedAt: integer("last_used_at", { mode: "timestamp_ms" }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    uniqueIndex("answers_key_scope_uq").on(t.normalizedKey, t.scope, t.scopeRef),
+    index("answers_canonical_idx").on(t.canonicalKey),
+  ],
+);
+
+/** Questions the LLM could not answer during unattended runs; answered from the web inbox. */
+export const pendingQuestions = sqliteTable(
+  "pending_questions",
+  {
+    id: id(),
+    question: text("question").notNull(),
+    normalizedKey: text("normalized_key").notNull(),
+    fieldType: text("field_type").notNull(),
+    options: text("options", { mode: "json" }).notNull().$type<string[]>().default(sql`'[]'`),
+    jobId: text("job_id"),
+    company: text("company"),
+    status: text("status").notNull().$type<"open" | "answered" | "dismissed">().default("open"),
+    answerId: text("answer_id").references(() => answers.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+    resolvedAt: integer("resolved_at", { mode: "timestamp_ms" }),
+  },
+  (t) => [index("pending_questions_status_idx").on(t.status)],
+);
+
+/** Audit trail of every change to user data, so LLM-made edits are visible and revertible. */
+export const changeLog = sqliteTable(
+  "change_log",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    entity: text("entity").notNull(),
+    entityId: text("entity_id").notNull(),
+    action: text("action").notNull().$type<"create" | "update" | "delete">(),
+    field: text("field"),
+    oldValue: text("old_value", { mode: "json" }).$type<unknown>(),
+    newValue: text("new_value", { mode: "json" }).$type<unknown>(),
+    source: text("source").notNull().$type<ChangeSource>(),
+    createdAt: createdAt(),
+  },
+  (t) => [index("change_log_entity_idx").on(t.entity, t.entityId), index("change_log_created_idx").on(t.createdAt)],
+);
+
+export const settings = sqliteTable("settings", {
+  key: text("key").primaryKey(),
+  value: text("value", { mode: "json" }).notNull().$type<unknown>(),
+  updatedAt: updatedAt(),
+});
+
+/** LLMs the user connected. API keys live in the OS keychain; `secretRef` is the keychain account name. */
+export const llmConnections = sqliteTable("llm_connections", {
+  id: id(),
+  name: text("name").notNull(),
+  provider: text("provider").notNull(),
+  baseUrl: text("base_url"),
+  model: text("model").notNull(),
+  secretRef: text("secret_ref"),
+  capabilities: text("capabilities", { mode: "json" }).notNull().$type<Record<string, boolean>>().default(sql`'{}'`),
+  isDefault: integer("is_default", { mode: "boolean" }).notNull().default(false),
+  lastTestedAt: integer("last_tested_at", { mode: "timestamp_ms" }),
+  lastTestOk: integer("last_test_ok", { mode: "boolean" }),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
