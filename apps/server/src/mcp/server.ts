@@ -5,6 +5,7 @@ import { HUB_VERSION } from "../routes/health.ts";
 import { json, type McpContext } from "./context.ts";
 import { SERVER_INSTRUCTIONS } from "./instructions.ts";
 import { registerAnswerTools } from "./tools-answers.ts";
+import { registerBrowserTools } from "./tools-browser.ts";
 import { registerDocumentTools } from "./tools-documents.ts";
 import { readProfile, registerProfileTools } from "./tools-profile.ts";
 
@@ -26,6 +27,7 @@ export function createMcpServer(ctx: McpContext): McpServer {
   registerProfileTools(server, ctx);
   registerAnswerTools(server, ctx);
   registerDocumentTools(server, ctx);
+  registerBrowserTools(server, ctx);
 
   server.registerResource(
     "profile",

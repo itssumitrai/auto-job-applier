@@ -56,7 +56,14 @@ describe("MCP server", () => {
     expect(client.getInstructions()).toBe(SERVER_INSTRUCTIONS);
     const { tools } = await client.listTools();
     expect(tools.map((t) => t.name)).toEqual(
-      expect.arrayContaining(["profile_get", "answers_search", "answers_save", "resume_get_unparsed"]),
+      expect.arrayContaining([
+        "profile_get",
+        "answers_search",
+        "answers_save",
+        "resume_get_unparsed",
+        "form_autofill",
+        "form_submit",
+      ]),
     );
   });
 
@@ -165,7 +172,14 @@ describe("MCP server", () => {
 
   it("keeps the skill and server instructions in agreement on the core rules", () => {
     const skill = readFileSync(skillPath, "utf8");
-    for (const phrase of ["Never fabricate", "answers_search", "answers_save", "confirmation"]) {
+    for (const phrase of [
+      "Never fabricate",
+      "answers_search",
+      "answers_save",
+      "confirmation",
+      "form_submit",
+      "CAPTCHA",
+    ]) {
       expect(skill).toContain(phrase);
       expect(SERVER_INSTRUCTIONS).toContain(phrase);
     }
