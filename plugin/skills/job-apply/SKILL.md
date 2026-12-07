@@ -106,25 +106,27 @@ If the web app has no LLM connected, you do the parsing:
 
 ## Useful tools
 
-| Tool              | Use                                                       |
-| ----------------- | --------------------------------------------------------- |
-| `profile_get`     | Read profile sections, preferences, EEO stance, documents |
-| `answers_search`  | Find saved answers for a question                         |
-| `answers_save`    | Save a new or corrected answer                            |
-| `profile_update`  | Change top-level profile fields (with consent)            |
-| `profile_item_*`  | Add/update/remove experience, education, skills, …        |
-| `documents_list`  | Pick the resume / cover letter to attach                  |
-| `changes_recent`  | Show the user what changed recently and by whom           |
-| `browser_status`  | Is the extension connected; open tabs                     |
-| `browser_open`    | Open an application in a new tab                          |
-| `form_autofill`   | Fill everything known; returns what's left                |
-| `form_snapshot`   | Read fields, buttons, errors, blockers                    |
-| `form_fill`       | Set specific fields                                       |
-| `form_upload`     | Attach a stored document                                  |
-| `page_click`      | Next / Continue / Add (never submit)                      |
-| `form_submit`     | Hand off to the user's confirm click                      |
-| `jobs_add`        | Add job links (single or bulk)                            |
-| `jobs_list`       | Saved jobs and status counts                              |
-| `queue_next`      | Claim the next queued job                                 |
-| `application_log` | Record how an application ended                           |
-| `questions_defer` | Leave a question in the user's inbox (unattended)         |
+| Tool                | Use                                                       |
+| ------------------- | --------------------------------------------------------- |
+| `profile_get`       | Read profile sections, preferences, EEO stance, documents |
+| `answers_search`    | Find saved answers for a question                         |
+| `answers_save`      | Save a new or corrected answer                            |
+| `profile_update`    | Change top-level profile fields (with consent)            |
+| `profile_item_*`    | Add/update/remove experience, education, skills, …        |
+| `documents_list`    | Pick the resume / cover letter to attach                  |
+| `changes_recent`    | Show the user what changed recently and by whom           |
+| `browser_status`    | Is the extension connected; open tabs                     |
+| `browser_open`      | Open an application in a new tab                          |
+| `form_autofill`     | Fill everything known; returns what's left                |
+| `form_snapshot`     | Read fields, buttons, errors, blockers                    |
+| `form_fill`         | Set specific fields                                       |
+| `form_upload`       | Attach a stored document                                  |
+| `page_click`        | Next / Continue / Add (never submit)                      |
+| `form_submit`       | Hand off to the user's confirm click                      |
+| `jobs_add`          | Add job links (single or bulk)                            |
+| `jobs_list`         | Saved jobs and status counts                              |
+| `queue_next`        | Claim the next queued job                                 |
+| `application_log`   | Record how an application ended                           |
+| `questions_defer`   | Leave a question in the user's inbox (unattended)         |
+| `scan_source_add`   | Watch a company's Greenhouse/Lever/Ashby board            |
+| `scan_sources_list` | Boards being scanned and their last results               |

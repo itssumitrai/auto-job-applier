@@ -8,6 +8,7 @@ import { createJobsService } from "./services/jobs.ts";
 import { createLlmConnectionsService } from "./services/llm-connections.ts";
 import { createProfileService } from "./services/profile.ts";
 import { createQuestionsService } from "./services/questions.ts";
+import { createScanSourcesService } from "./services/scan-sources.ts";
 import { createSettingsService } from "./services/settings.ts";
 
 export interface CoreOptions {
@@ -38,6 +39,7 @@ export function createCore({ dbPath, filesDir }: CoreOptions) {
     documents: createDocumentsService(deps, changeLog, filesDir),
     llmConnections: createLlmConnectionsService(deps, changeLog),
     jobs: createJobsService(deps, changeLog),
+    scanSources: createScanSourcesService(deps, changeLog),
   };
 }
 

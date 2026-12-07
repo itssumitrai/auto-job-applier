@@ -1,11 +1,12 @@
 import { Link, Outlet } from "@tanstack/react-router";
-import { Briefcase, FileText, Inbox, ListChecks, MessageSquareText, Settings, UserRound } from "lucide-react";
+import { Briefcase, FileText, Inbox, ListChecks, MessageSquareText, Radar, Settings, UserRound } from "lucide-react";
 import { useLiveUpdates } from "../lib/live-updates.ts";
 import { useOpenQuestionCount } from "../lib/queries.ts";
 
 const nav = [
   { to: "/jobs", label: "Jobs", icon: ListChecks },
   { to: "/inbox", label: "Inbox", icon: Inbox },
+  { to: "/sources", label: "Sources", icon: Radar },
   { to: "/profile", label: "Profile", icon: UserRound },
   { to: "/answers", label: "Answer bank", icon: MessageSquareText },
   { to: "/documents", label: "Documents", icon: FileText },

@@ -4,6 +4,7 @@ import type { AnswerScope, AnswerType, AnswerValue } from "../schemas/answers.ts
 import type { ChangeSource } from "../schemas/common.ts";
 import type { ItemKind } from "../schemas/items.ts";
 import type { ApplicationStatus, ImportItem, JobSource, JobStatus } from "../schemas/jobs.ts";
+import type { ScanResult, ScanSourceType } from "../schemas/scan.ts";
 
 const id = () =>
   text("id")
@@ -207,4 +208,21 @@ export const applications = sqliteTable(
     finishedAt: integer("finished_at", { mode: "timestamp_ms" }),
   },
   (t) => [index("applications_job_idx").on(t.jobId)],
+);
+
+/** Job boards to scan on a schedule. */
+export const scanSources = sqliteTable(
+  "scan_sources",
+  {
+    id: id(),
+    type: text("type").notNull().$type<ScanSourceType>(),
+    board: text("board").notNull(),
+    label: text("label"),
+    enabled: integer("enabled", { mode: "boolean" }).notNull().default(true),
+    intervalHours: integer("interval_hours").notNull().default(12),
+    lastRunAt: integer("last_run_at", { mode: "timestamp_ms" }),
+    lastResult: text("last_result", { mode: "json" }).$type<ScanResult>(),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("scan_sources_board_uq").on(t.type, t.board)],
 );

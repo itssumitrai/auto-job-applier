@@ -9,6 +9,7 @@ import { JobsPage } from "./pages/jobs.tsx";
 import { OnboardingPage } from "./pages/onboarding.tsx";
 import { ProfilePage } from "./pages/profile.tsx";
 import { SettingsPage } from "./pages/settings.tsx";
+import { SourcesPage } from "./pages/sources.tsx";
 
 function Home() {
   const { query } = useAppSettings();
@@ -25,6 +26,7 @@ const routeTree = root.addChildren([
   createRoute({ getParentRoute, path: "/profile", component: ProfilePage }),
   createRoute({ getParentRoute, path: "/jobs", component: JobsPage }),
   createRoute({ getParentRoute, path: "/inbox", component: InboxPage }),
+  createRoute({ getParentRoute, path: "/sources", component: SourcesPage }),
   createRoute({ getParentRoute, path: "/answers", component: AnswersPage }),
   createRoute({ getParentRoute, path: "/documents", component: DocumentsPage }),
   createRoute({ getParentRoute, path: "/settings", component: SettingsPage }),
