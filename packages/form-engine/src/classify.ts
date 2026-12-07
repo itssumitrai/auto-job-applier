@@ -39,7 +39,9 @@ export type CanonicalKey =
   | "eeo_race"
   | "eeo_hispanic"
   | "eeo_veteran"
-  | "eeo_disability";
+  | "eeo_disability"
+  | "eeo_sexual_orientation"
+  | "eeo_transgender";
 
 export interface Classification {
   key: CanonicalKey;
@@ -80,7 +82,14 @@ const NOT_FILE: FieldType[] = [
 
 /** Ordered: the first matching rule wins, so specific rules come before general ones. */
 const RULES: Rule[] = [
-  { key: "resume", types: FILE, name: /resume|cv\b/, label: /\b(resume|cv|curriculum vitae)\b/ },
+  // "Autofill from resume" uploads make the site overwrite answers from its own parse; leave those alone.
+  {
+    key: "resume",
+    types: FILE,
+    name: /resume|cv\b/,
+    label: /\b(resume|cv|curriculum vitae)\b/,
+    not: /autofill|auto fill|parse/,
+  },
   { key: "cover_letter", types: FILE, name: /cover/, label: /cover letter/ },
 
   { key: "preferred_name", label: /\b(preferred|nick) ?(first )?name\b/, name: /preferred_?name/ },
@@ -188,7 +197,15 @@ const RULES: Rule[] = [
     label: /^(discipline|major|field of study|area of study)$/,
   },
 
-  { key: "salary_expectation", name: /salary|compensation/, label: /salary|compensation|pay expectation|desired pay/ },
+  // Only questions asking for the user's number. "The pay range for this role is X, are you comfortable?" is a yes/no
+  // question that a salary figure must never answer.
+  {
+    key: "salary_expectation",
+    name: /salary_?expect|desired_?salary|expected_?salary|compensation_?expect/,
+    label:
+      /^(expected |desired |target )?(salary|compensation)( expectations?| requirements?)?$|(salary|compensation|pay) (expectation|requirement)|(expected|desired|target) (salary|compensation|pay)/,
+    not: /range for this|pay range|comfortable|this range|aligned? with/,
+  },
   { key: "notice_period", name: /notice/, label: /notice period|how much notice/ },
   {
     key: "start_date",
@@ -207,9 +224,14 @@ const RULES: Rule[] = [
     label: /(legally )?(authori[sz]ed|eligible|permitted|right) to work|work authori[sz]ation|work permit/,
   },
 
+  { key: "eeo_sexual_orientation", label: /sexual orientation/ },
+  { key: "eeo_transgender", label: /transgender/ },
   { key: "eeo_hispanic", label: /hispanic|latino/ },
   { key: "eeo_race", label: /\b(race|ethnicity|ethnic)\b/ },
-  { key: "eeo_gender", label: /^(gender|sex)\b|gender identity|what is your gender/ },
+  {
+    key: "eeo_gender",
+    label: /^(gender|sex)\b|gender identity|what is your gender|identify my gender|gender do you identify/,
+  },
   { key: "eeo_veteran", label: /veteran/ },
   { key: "eeo_disability", label: /disabilit/ },
 ];

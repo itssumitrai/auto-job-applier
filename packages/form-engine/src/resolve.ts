@@ -145,6 +145,8 @@ export function resolveFromProfile(cls: Classification, field: FormField, ctx: F
     case "eeo_hispanic":
     case "eeo_veteran":
     case "eeo_disability":
+    case "eeo_sexual_orientation":
+    case "eeo_transgender":
       return resolveEeo(cls.key, ctx.eeo);
   }
 }
@@ -158,6 +160,10 @@ function resolveEeo(key: Classification["key"], eeo: Eeo): Resolution {
       return text(eeo.veteranStatus, "Veteran status not set in EEO settings");
     case "eeo_disability":
       return text(eeo.disabilityStatus, "Disability status not set in EEO settings");
+    case "eeo_sexual_orientation":
+      return text(eeo.sexualOrientation, "Sexual orientation not set in EEO settings");
+    case "eeo_transgender":
+      return text(eeo.transgender, "Transgender identity not set in EEO settings");
     case "eeo_race":
       return eeo.raceEthnicity.length
         ? { ok: true, raw: { kind: "list", value: eeo.raceEthnicity } }

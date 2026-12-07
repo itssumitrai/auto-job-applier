@@ -22,5 +22,6 @@ export function isVisible(el: Element): boolean {
 export const clean = (text: string | null | undefined) =>
   (text ?? "")
     .replace(/\s+/g, " ")
-    .replace(/\s*\*\s*$/, "")
+    // Required markers: "First Name *", "Full name✱".
+    .replace(/(\s*[*✱])+\s*$/, "")
     .trim();

@@ -41,14 +41,23 @@ async function fillCombobox(el: HTMLElement, value: string): Promise<void> {
       return;
     }
   }
-  throw new Error(`No option "${value}" appeared in the dropdown`);
+  const seen = [...el.ownerDocument.querySelectorAll("[role='option']")].map((o) => clean(o.textContent)).slice(0, 30);
+  el.ownerDocument.activeElement instanceof HTMLElement && el.ownerDocument.activeElement.blur();
+  throw new Error(
+    seen.length
+      ? `No option matching "${value}"; options shown: ${seen.join(" | ")}`
+      : `No options appeared for "${value}"; the dropdown may need different text`,
+  );
 }
 
 /** Current value of an entry, read back after filling to confirm it stuck. */
 export function readValue(entry: Entry): FieldValue {
   if (entry.kind === "group") {
-    const checked = entry.els.filter((e) => e.checked).map((e) => e.value);
+    const checked = entry.els.flatMap((e, i) => (e.checked ? [entry.values[i] ?? e.value] : []));
     return entry.els[0]?.type === "radio" ? (checked[0] ?? null) : checked;
+  }
+  if (entry.kind === "buttons") {
+    return [...entry.buttons].find(([, b]) => b.getAttribute("aria-pressed") === "true")?.[0] ?? null;
   }
   const el = entry.el;
   if (el instanceof HTMLInputElement) {
@@ -63,13 +72,24 @@ export function readValue(entry: Entry): FieldValue {
 export async function fillEntry(entry: Entry, value: FieldValue): Promise<void> {
   if (entry.kind === "group") {
     const wanted = new Set(Array.isArray(value) ? value : value === null || typeof value === "boolean" ? [] : [value]);
-    for (const input of entry.els) {
-      const shouldCheck = wanted.has(input.value);
+    const known = new Set(entry.values);
+    const unknown = [...wanted].filter((w) => !known.has(w));
+    if (unknown.length)
+      throw new Error(`"${unknown.join(", ")}" is not an option; options: ${entry.values.join(" | ")}`);
+    entry.els.forEach((input, i) => {
+      const shouldCheck = wanted.has(entry.values[i] ?? "");
       if (input.checked !== shouldCheck && (input.type === "checkbox" || shouldCheck)) input.click();
-    }
-    if (wanted.size > 0 && !entry.els.some((e) => wanted.has(e.value) && e.checked)) {
+    });
+    if (wanted.size > 0 && !entry.els.some((e, i) => wanted.has(entry.values[i] ?? "") && e.checked)) {
       throw new Error("Option could not be selected");
     }
+    return;
+  }
+  if (entry.kind === "buttons") {
+    const key = value === true ? "yes" : value === false ? "no" : String(value).toLowerCase();
+    const button = entry.buttons.get(key);
+    if (!button) throw new Error(`"${String(value)}" is not an option; options: yes | no`);
+    if (button.getAttribute("aria-pressed") !== "true") button.click();
     return;
   }
 

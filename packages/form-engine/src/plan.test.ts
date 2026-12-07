@@ -1,9 +1,9 @@
 import { emptyProfile, type Profile } from "@aja/core/schemas";
 import { describe, expect, it } from "vitest";
 import { matchBoolean, matchDecline, matchOption } from "./options.ts";
-import { type AnswerLookup, planAutofill } from "./plan.ts";
+import { type AnswerLookup, planAutofill, toFieldValue } from "./plan.ts";
 import type { FillContext } from "./resolve.ts";
-import { formSnapshotSchema } from "./types.ts";
+import { formFieldSchema, formSnapshotSchema } from "./types.ts";
 
 const opts = (...labels: string[]) => labels.map((label, i) => ({ value: String(i), label }));
 
@@ -115,6 +115,15 @@ const snapshot = formSnapshotSchema.parse({
     },
     { id: "13", label: "Website", type: "text" },
   ],
+});
+
+describe("optionless comboboxes", () => {
+  it("types the wanted text, since options appear only when the dropdown opens", () => {
+    const combo = formFieldSchema.parse({ id: "c", label: "Gender", type: "combobox" });
+    expect(toFieldValue({ kind: "decline" }, combo)).toEqual({ value: "Decline" });
+    expect(toFieldValue({ kind: "boolean", value: true }, combo)).toEqual({ value: "Yes" });
+    expect(toFieldValue({ kind: "text", value: "Austin" }, combo)).toEqual({ value: "Austin" });
+  });
 });
 
 describe("planAutofill", () => {

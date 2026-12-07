@@ -1,17 +1,22 @@
 import type { Blocker, FieldType, FieldValue, FormField, FormSnapshot, PageButton } from "@aja/form-engine";
-import { resolveLabel, resolveSection } from "./labels.ts";
+import { commonAncestor, groupQuestion, optionLabel, resolveLabel, resolveSection } from "./labels.ts";
 import { clean, deepQueryAll, isVisible } from "./walk.ts";
 
 export const ID_ATTR = "data-aja-id";
 
-/** What a field id points at: one control, or every input of a radio/checkbox group. */
-export type Entry = { kind: "single"; el: HTMLElement } | { kind: "group"; els: HTMLInputElement[] };
+/** What a field id points at: one control, a radio/checkbox group, or a yes/no button pair. */
+export type Entry =
+  | { kind: "single"; el: HTMLElement }
+  | { kind: "group"; els: HTMLInputElement[]; values: string[] }
+  | { kind: "buttons"; buttons: Map<string, HTMLElement> };
 
 /** Per-frame registry so later fill/click calls find the same elements the snapshot described. */
 export class Registry {
   private next = 1;
   readonly fields = new Map<string, Entry>();
   readonly buttons = new Map<string, HTMLElement>();
+  /** Buttons that belong to a field (yes/no pairs), so they aren't listed as page buttons. */
+  readonly claimed = new Set<Element>();
 
   idFor(el: Element, prefix: string): string {
     const existing = el.getAttribute(ID_ATTR);
@@ -76,10 +81,6 @@ function errorFor(el: Element): string | null {
   return null;
 }
 
-function rawLabel(el: Element, group?: Element | null): string {
-  return resolveLabel(el, group);
-}
-
 export function buttonKind(label: string, el: HTMLElement): PageButton["kind"] {
   const t = label.toLowerCase();
   if (/\b(submit|send application|apply now|^apply$|finish|complete application)\b/.test(t)) return "submit";
@@ -121,53 +122,98 @@ function detectStep(doc: Document): FormSnapshot["step"] {
   return null;
 }
 
+/**
+ * The other inputs answering the same question: same name (classic radio/checkbox groups), or sibling checkboxes
+ * that share a container holding nothing but checkboxes (sites that name each checkbox after its option).
+ */
+function groupMembers(el: HTMLInputElement): HTMLInputElement[] {
+  const root = el.getRootNode() as ParentNode;
+  if (el.name) {
+    const named = deepQueryAll<HTMLInputElement>(root, `input[type='${el.type}'][name="${CSS.escape(el.name)}"]`);
+    if (named.length > 1 || el.type === "radio") return named;
+  }
+  if (el.type !== "checkbox") return [el];
+  let node: Element | null = el.parentElement;
+  for (let depth = 0; node && depth < 4; depth++, node = node.parentElement) {
+    const controls = [...node.querySelectorAll("input:not([type='hidden']), select, textarea")];
+    if (controls.length > 1) {
+      const allCheckboxes = controls.every((c) => c instanceof HTMLInputElement && c.type === "checkbox");
+      return allCheckboxes && commonAncestor(controls) === node ? (controls as HTMLInputElement[]) : [el];
+    }
+  }
+  return [el];
+}
+
+/** A hidden input whose container holds exactly a "Yes" and a "No" button: map value → button. */
+function yesNoButtons(el: HTMLInputElement): Map<string, HTMLElement> | null {
+  if (el.type !== "checkbox" && el.type !== "radio" && el.type !== "text") return null;
+  const container = el.parentElement;
+  if (!container) return null;
+  const buttons = [...container.querySelectorAll<HTMLElement>(":scope > button, :scope > [role='button']")];
+  if (buttons.length !== 2) return null;
+  const map = new Map<string, HTMLElement>();
+  for (const b of buttons) {
+    const text = clean(b.textContent).toLowerCase();
+    if (text === "yes" || text === "no") map.set(text, b);
+  }
+  return map.size === 2 ? map : null;
+}
+
 /** Describes every visible form control, button and blocker in this frame. */
 export function buildSnapshot(doc: Document, registry: Registry): Omit<FormSnapshot, "ats"> & { ats: string | null } {
   const fields: FormField[] = [];
-  const seenGroups = new Set<string>();
 
   const controls = deepQueryAll<HTMLElement>(doc, "input, select, textarea, [role='combobox']:not(input)").filter(
     (el) => !(el as HTMLInputElement).disabled && !SKIP_INPUT_TYPES.has((el as HTMLInputElement).type),
   );
 
+  const grouped = new Set<Element>();
   for (const el of controls) {
+    if (grouped.has(el)) continue;
+
+    // Yes/No as two buttons over a hidden input (Ashby and other React forms).
+    const yesNo = el instanceof HTMLInputElement ? yesNoButtons(el) : null;
+    if (yesNo) {
+      const id = registry.idFor(el, "f");
+      registry.fields.set(id, { kind: "buttons", buttons: yesNo });
+      for (const b of yesNo.values()) registry.claimed.add(b);
+      const pressed = [...yesNo].find(([, b]) => b.getAttribute("aria-pressed") === "true")?.[0] ?? null;
+      const options = [...yesNo.keys()].map((value) => ({ value, label: value === "yes" ? "Yes" : "No" }));
+      fields.push(field(id, el, resolveLabel(el), "radio", options, pressed));
+      continue;
+    }
+
     // File inputs are usually hidden behind a styled button, so they are kept even when invisible.
     const isFile = el instanceof HTMLInputElement && el.type === "file";
     if (!isFile && !isVisible(el)) continue;
 
     if (el instanceof HTMLInputElement && (el.type === "radio" || el.type === "checkbox")) {
-      const groupName = el.name;
-      const members = groupName
-        ? deepQueryAll<HTMLInputElement>(
-            el.getRootNode() as ParentNode,
-            `input[type='${el.type}'][name="${CSS.escape(groupName)}"]`,
-          )
-        : [el];
+      const members = groupMembers(el).filter(isVisible);
       if (el.type === "checkbox" && members.length <= 1) {
         const id = registry.idFor(el, "f");
         registry.fields.set(id, { kind: "single", el });
-        const label = rawLabel(el);
-        fields.push(field(id, el, label, "checkbox", [], el.checked));
+        fields.push(field(id, el, resolveLabel(el), "checkbox", [], el.checked));
         continue;
       }
-      const key = `${el.type}:${groupName}`;
-      if (seenGroups.has(key)) continue;
-      seenGroups.add(key);
-      const groupRoot =
-        el.closest("fieldset,[role='radiogroup'],[role='group']") ?? el.parentElement?.parentElement ?? null;
+      for (const m of members) grouped.add(m);
+      const labels = members.map(optionLabel);
+      // Option values must be unique; some sites give every checkbox value="on".
+      const values =
+        new Set(members.map((m) => m.value)).size === members.length ? members.map((m) => m.value) : labels;
       const id = registry.idFor(members[0] ?? el, "f");
-      registry.fields.set(id, { kind: "group", els: members });
-      const options = members.map((m) => ({ value: m.value, label: clean(resolveOptionLabel(m)) }));
-      const checked = members.filter((m) => m.checked).map((m) => m.value);
+      registry.fields.set(id, { kind: "group", els: members, values });
+      const options = members.map((_, i) => ({ value: values[i] ?? "", label: labels[i] ?? "" }));
+      const checked = members.flatMap((m, i) => (m.checked ? [values[i] ?? ""] : []));
       const type: FieldType = el.type === "radio" ? "radio" : "checkbox_group";
-      const value: FieldValue = type === "radio" ? (checked[0] ?? null) : checked;
-      fields.push(field(id, el, rawLabel(el, groupRoot), type, options, value));
+      fields.push(
+        field(id, el, groupQuestion(members), type, options, type === "radio" ? (checked[0] ?? null) : checked),
+      );
       continue;
     }
 
     const id = registry.idFor(el, "f");
     registry.fields.set(id, { kind: "single", el });
-    const label = rawLabel(el);
+    const label = resolveLabel(el);
     if (el instanceof HTMLSelectElement) {
       const options = [...el.options].map((o) => ({ value: o.value, label: clean(o.textContent) }));
       fields.push(field(id, el, label, "select", options, el.value || null));
@@ -187,7 +233,7 @@ export function buildSnapshot(doc: Document, registry: Registry): Omit<FormSnaps
     doc,
     "button, input[type='submit'], input[type='button'], [role='button'], a[role='button']",
   )) {
-    if (!isVisible(el) || (el as HTMLButtonElement).disabled) continue;
+    if (registry.claimed.has(el) || !isVisible(el) || (el as HTMLButtonElement).disabled) continue;
     const label = clean(el.getAttribute("aria-label") ?? (el as HTMLInputElement).value ?? "") || clean(el.textContent);
     if (!label && (el as HTMLButtonElement).type !== "submit") continue;
     const id = registry.idFor(el, "b");
@@ -234,14 +280,6 @@ export function buildSnapshot(doc: Document, registry: Registry): Omit<FormSnaps
       error: errorFor(el),
     };
   }
-}
-
-function resolveOptionLabel(input: HTMLInputElement): string {
-  if (input.id) {
-    const label = input.ownerDocument.querySelector(`label[for="${CSS.escape(input.id)}"]`);
-    if (label) return label.textContent ?? "";
-  }
-  return input.closest("label")?.textContent ?? input.getAttribute("aria-label") ?? input.value;
 }
 
 /** Readable page text for job descriptions and confirmation pages, capped to keep MCP responses small. */

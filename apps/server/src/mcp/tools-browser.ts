@@ -176,16 +176,18 @@ export function registerBrowserTools(server: McpServer, ctx: McpContext): void {
       if (snap.blockers.length) return json({ blockers: snap.blockers, hint: "Ask the user to resolve these first." });
       const plan = planAutofill(snap, fillContext(core, company, jobCountry), answerLookup(core, company));
 
-      const values = plan.fills.filter((f) => !f.documentId);
-      const results = values.length ? await fill(ctx, tab, values) : [];
+      // Uploads first: sites that parse the resume (Lever, Ashby) pre-fill fields from it, and the profile values
+      // filled afterwards should win.
       const failed: { fieldId: string; label: string; error: string | null }[] = [];
-      results.forEach((r, i) => {
-        if (!r.ok) failed.push({ fieldId: r.fieldId, label: values[i]?.label ?? "", error: r.error });
-      });
       for (const f of plan.fills.filter((f) => f.documentId)) {
         const r = await upload(ctx, tab, f.fieldId, f.documentId as string);
         if (!r.ok) failed.push({ fieldId: f.fieldId, label: f.label, error: r.error });
       }
+      const values = plan.fills.filter((f) => !f.documentId);
+      const results = values.length ? await fill(ctx, tab, values) : [];
+      results.forEach((r, i) => {
+        if (!r.ok) failed.push({ fieldId: r.fieldId, label: values[i]?.label ?? "", error: r.error });
+      });
       const failedIds = new Set(failed.map((f) => f.fieldId));
       const filled = plan.fills.filter((f) => !failedIds.has(f.fieldId));
       for (const f of filled) if (f.answerId) core.answers.markUsed(f.answerId);
