@@ -5,9 +5,12 @@ import type {
   AnswerDto,
   ConnectionTestDto,
   DocumentDto,
+  ImportBatchDto,
   ImportSelection,
   ItemDto,
   ItemKind,
+  JobDto,
+  JobStatus,
   LlmConnectionDto,
   ParseResponse,
   ProfileStateDto,
@@ -37,6 +40,9 @@ export function invalidateForEntity(client: QueryClient, entity: string): void {
     eeo: keys.eeo,
     llm_connection: keys.llmConnections,
     extension: ["extension-status"],
+    job: ["jobs"],
+    application: ["jobs"],
+    import_batch: ["imports"],
   };
   const key = map[entity] ?? ["items", entity];
   void client.invalidateQueries({ queryKey: key });
@@ -220,6 +226,69 @@ export function useLlmMutations() {
     listModels: useMutation({
       mutationFn: (body: Record<string, unknown>) =>
         api<{ models: string[] }>("/api/llm/models", { method: "POST", json: body }),
+    }),
+  };
+}
+
+// Jobs & link imports
+
+export interface JobFilters {
+  status?: JobStatus[];
+  q?: string;
+  batchId?: string;
+}
+
+export const useJobs = (filters: JobFilters) =>
+  useQuery({
+    queryKey: ["jobs", "list", filters],
+    queryFn: () => {
+      const params = new URLSearchParams();
+      if (filters.status?.length) params.set("status", filters.status.join(","));
+      if (filters.q) params.set("q", filters.q);
+      if (filters.batchId) params.set("batchId", filters.batchId);
+      return api<JobDto[]>(`/api/jobs?${params}`);
+    },
+  });
+
+export const useJobCounts = () =>
+  useQuery({
+    queryKey: ["jobs", "counts"],
+    queryFn: () => api<Partial<Record<JobStatus, number>>>("/api/jobs/counts"),
+  });
+
+/** Polls while the import is still processing, in case a live update is missed. */
+export const useImportBatch = (id: string | null) =>
+  useQuery({
+    queryKey: ["imports", id],
+    queryFn: () => api<ImportBatchDto>(`/api/jobs/imports/${id}`),
+    enabled: id !== null,
+    refetchInterval: (query) => (query.state.data?.status === "processing" ? 1500 : false),
+  });
+
+export interface ImportRequest {
+  text: string;
+  label?: string;
+  priority?: number;
+  queue?: boolean;
+}
+
+export const useImportLinks = () =>
+  useMutation({
+    mutationFn: (body: ImportRequest) => api<ImportBatchDto>("/api/jobs/import", { method: "POST", json: body }),
+  });
+
+export function useJobMutations() {
+  const client = useQueryClient();
+  const onSuccess = () => client.invalidateQueries({ queryKey: ["jobs"] });
+  return {
+    setStatus: useMutation({
+      mutationFn: ({ ids, status }: { ids: string[]; status: "queued" | "discovered" | "skipped" }) =>
+        api<JobDto[]>("/api/jobs/bulk-status", { method: "POST", json: { ids, status } }),
+      onSuccess,
+    }),
+    remove: useMutation({
+      mutationFn: (id: string) => api<void>(`/api/jobs/${id}`, { method: "DELETE" }),
+      onSuccess,
     }),
   };
 }

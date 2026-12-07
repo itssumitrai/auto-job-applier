@@ -4,6 +4,7 @@ import { Spinner } from "./components/ui.tsx";
 import { useAppSettings } from "./lib/queries.ts";
 import { AnswersPage } from "./pages/answers.tsx";
 import { DocumentsPage } from "./pages/documents.tsx";
+import { JobsPage } from "./pages/jobs.tsx";
 import { OnboardingPage } from "./pages/onboarding.tsx";
 import { ProfilePage } from "./pages/profile.tsx";
 import { SettingsPage } from "./pages/settings.tsx";
@@ -21,6 +22,7 @@ const routeTree = root.addChildren([
   createRoute({ getParentRoute, path: "/", component: Home }),
   createRoute({ getParentRoute, path: "/onboarding", component: OnboardingPage }),
   createRoute({ getParentRoute, path: "/profile", component: ProfilePage }),
+  createRoute({ getParentRoute, path: "/jobs", component: JobsPage }),
   createRoute({ getParentRoute, path: "/answers", component: AnswersPage }),
   createRoute({ getParentRoute, path: "/documents", component: DocumentsPage }),
   createRoute({ getParentRoute, path: "/settings", component: SettingsPage }),

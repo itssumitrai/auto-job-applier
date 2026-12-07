@@ -1,8 +1,9 @@
 import { Link, Outlet } from "@tanstack/react-router";
-import { Briefcase, FileText, MessageSquareText, Settings, UserRound } from "lucide-react";
+import { Briefcase, FileText, ListChecks, MessageSquareText, Settings, UserRound } from "lucide-react";
 import { useLiveUpdates } from "../lib/live-updates.ts";
 
 const nav = [
+  { to: "/jobs", label: "Jobs", icon: ListChecks },
   { to: "/profile", label: "Profile", icon: UserRound },
   { to: "/answers", label: "Answer bank", icon: MessageSquareText },
   { to: "/documents", label: "Documents", icon: FileText },
