@@ -1,9 +1,11 @@
 import type { Core } from "@aja/core";
 import type { ResumeImport } from "@aja/resume-parser";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
+import type { ExtensionBridge } from "../bridge/bridge.ts";
 
 export interface McpContext {
   core: Core;
+  bridge: ExtensionBridge;
   /** Path to the job-apply SKILL.md, served as MCP prompts for clients without skill support. */
   skillPath?: string;
   /**
@@ -13,8 +15,8 @@ export interface McpContext {
   importPreviews: Map<string, { imp: ResumeImport; expires: number }>;
 }
 
-export function createMcpContext(core: Core, skillPath?: string): McpContext {
-  return { core, skillPath, importPreviews: new Map() };
+export function createMcpContext(core: Core, bridge: ExtensionBridge, skillPath?: string): McpContext {
+  return { core, bridge, skillPath, importPreviews: new Map() };
 }
 
 export const MCP = { source: "mcp" } as const;
