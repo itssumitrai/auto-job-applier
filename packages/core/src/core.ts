@@ -2,11 +2,20 @@ import { type Db, openDb } from "./db/client.ts";
 import { EventBus } from "./events.ts";
 import { createAnswersService } from "./services/answers.ts";
 import { createChangeLogService } from "./services/change-log.ts";
+import { createDocumentsService } from "./services/documents.ts";
 import { createItemsService } from "./services/items.ts";
 import { createProfileService } from "./services/profile.ts";
+import { createSettingsService } from "./services/settings.ts";
+
+export interface CoreOptions {
+  /** SQLite file path, or `:memory:` in tests. */
+  dbPath: string;
+  /** Directory for uploaded documents. */
+  filesDir: string;
+}
 
 /** All domain services wired to one database and event bus. Apps create exactly one per process. */
-export function createCore(dbPath: string) {
+export function createCore({ dbPath, filesDir }: CoreOptions) {
   const { db, close } = openDb(dbPath);
   const bus = new EventBus();
   const deps = { db, bus };
@@ -20,6 +29,8 @@ export function createCore(dbPath: string) {
     profile: createProfileService(deps, changeLog),
     items: createItemsService(deps, changeLog),
     answers: createAnswersService(deps, changeLog),
+    settings: createSettingsService(deps, changeLog),
+    documents: createDocumentsService(deps, changeLog, filesDir),
   };
 }
 
