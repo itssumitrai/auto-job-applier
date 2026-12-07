@@ -68,3 +68,25 @@ export const applicationFinishSchema = z.object({
   filledFields: z.array(filledFieldSchema).default([]),
 });
 export type ApplicationFinish = z.input<typeof applicationFinishSchema>;
+
+/** What happened to one link in an import. */
+export const importOutcomeSchema = z.enum([
+  "pending",
+  "ready",
+  "duplicate",
+  "needs_browser",
+  "job_board",
+  "closed",
+  "invalid",
+]);
+export type ImportOutcome = z.infer<typeof importOutcomeSchema>;
+
+export const importItemSchema = z.object({
+  input: z.string(),
+  canonicalUrl: z.string().nullable(),
+  outcome: importOutcomeSchema,
+  reason: z.string().nullable(),
+  jobId: z.string().nullable(),
+  ats: z.string().nullable(),
+});
+export type ImportItem = z.infer<typeof importItemSchema>;

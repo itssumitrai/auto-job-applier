@@ -73,6 +73,13 @@ Needs the Chrome extension paired (check `browser_status`).
 
 If the structure is unclear, `page_screenshot` shows what the user sees.
 
+## Adding jobs
+
+When the user gives you job links (one or a pasted list), call `jobs_add` with them (`text` for pasted text). Tell
+the user the outcome per link: `ready`, `duplicate`, `needs_browser`, `job_board` (offer to add it as a scan source),
+`closed` or `invalid`. Pass `queue: true` only if they want to apply right away. `jobs_list` / `jobs_get` show what's
+saved; `jobs_update` corrects details or changes status.
+
 ## Importing a resume
 
 If the web app has no LLM connected, you do the parsing:
@@ -102,3 +109,5 @@ If the web app has no LLM connected, you do the parsing:
 | `form_upload`    | Attach a stored document                                  |
 | `page_click`     | Next / Continue / Add (never submit)                      |
 | `form_submit`    | Hand off to the user's confirm click                      |
+| `jobs_add`       | Add job links (single or bulk)                            |
+| `jobs_list`      | Saved jobs and status counts                              |

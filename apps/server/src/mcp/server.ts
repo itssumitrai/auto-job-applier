@@ -7,6 +7,7 @@ import { SERVER_INSTRUCTIONS } from "./instructions.ts";
 import { registerAnswerTools } from "./tools-answers.ts";
 import { registerBrowserTools } from "./tools-browser.ts";
 import { registerDocumentTools } from "./tools-documents.ts";
+import { registerJobTools } from "./tools-jobs.ts";
 import { readProfile, registerProfileTools } from "./tools-profile.ts";
 
 function skillText(ctx: McpContext): string {
@@ -28,6 +29,7 @@ export function createMcpServer(ctx: McpContext): McpServer {
   registerAnswerTools(server, ctx);
   registerDocumentTools(server, ctx);
   registerBrowserTools(server, ctx);
+  registerJobTools(server, ctx);
 
   server.registerResource(
     "profile",

@@ -1,5 +1,6 @@
 import type { Core } from "@aja/core";
 import type { SecretStore } from "@aja/llm";
+import type { Fetch } from "@aja/scanner";
 import Fastify, { type FastifyInstance } from "fastify";
 import { ExtensionBridge } from "./bridge/bridge.ts";
 import { Pairing } from "./bridge/pairing.ts";
@@ -12,6 +13,7 @@ import { registerErrorHandler } from "./routes/errors.ts";
 import { registerEventRoutes } from "./routes/events.ts";
 import { registerExtensionRoutes } from "./routes/extension.ts";
 import { registerHealthRoutes } from "./routes/health.ts";
+import { registerJobRoutes } from "./routes/jobs.ts";
 import { registerLlmRoutes } from "./routes/llm.ts";
 import { registerMcpRoutes } from "./routes/mcp.ts";
 import { registerMcpSetupRoutes } from "./routes/mcp-setup.ts";
@@ -32,6 +34,8 @@ export interface AppOptions {
   pluginDir?: string;
   /** Browser extension connection; created when omitted (tests pass their own to drive it). */
   bridge?: ExtensionBridge;
+  /** HTTP client for looking up job links; tests pass a fake so they never hit live sites. */
+  fetch?: Fetch;
   /** Built web UI to serve (apps/web/dist); omitted in tests. */
   webDir?: string;
   logger?: boolean;
@@ -46,6 +50,7 @@ export async function buildApp({
   stdioProxyPath,
   pluginDir,
   bridge = new ExtensionBridge(),
+  fetch = globalThis.fetch,
   webDir,
   logger = false,
 }: AppOptions): Promise<FastifyInstance> {
@@ -57,12 +62,13 @@ export async function buildApp({
   registerProfileRoutes(app, core);
   registerAnswerRoutes(app, core);
   registerSettingsRoutes(app, core);
+  registerJobRoutes(app, core, fetch);
   await registerDocumentRoutes(app, core);
   const llm = createLlmRuntime(core, secrets);
   registerLlmRoutes(app, core, secrets, llm);
   registerResumeRoutes(app, core, llm);
   await registerExtensionRoutes(app, core, bridge, new Pairing(secrets));
-  registerMcpRoutes(app, createMcpContext(core, bridge, skillPath));
+  registerMcpRoutes(app, createMcpContext(core, bridge, fetch, skillPath));
   registerMcpSetupRoutes(app, { mcpUrl, token, stdioProxyPath, pluginDir, skillPath });
   if (webDir) await registerWebRoutes(app, webDir, token);
   return app;

@@ -69,6 +69,17 @@ describe("jobs", () => {
   });
 });
 
+describe("import batches", () => {
+  it("tracks each link's outcome and completes when none are pending", () => {
+    const batch = core.jobs.createBatch("Dec", ["https://a.test/1", "not a url"]);
+    expect(batch).toMatchObject({ status: "processing", items: [{ outcome: "pending" }, { outcome: "pending" }] });
+    core.jobs.updateBatchItem(batch.id, 0, { outcome: "ready", canonicalUrl: "https://a.test/1" });
+    const done = core.jobs.updateBatchItem(batch.id, 1, { outcome: "invalid", reason: "Not a URL" });
+    expect(done.status).toBe("done");
+    expect(done.items.map((i) => i.outcome)).toEqual(["ready", "invalid"]);
+  });
+});
+
 describe("queue", () => {
   it("claims by priority, then score, then age, and never hands out a job twice", () => {
     core.jobs.add(job("https://a.test/old", { status: "queued" }), WEB);
