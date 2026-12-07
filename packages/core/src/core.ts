@@ -4,6 +4,7 @@ import { createAnswersService } from "./services/answers.ts";
 import { createChangeLogService } from "./services/change-log.ts";
 import { createDocumentsService } from "./services/documents.ts";
 import { createItemsService } from "./services/items.ts";
+import { createJobsService } from "./services/jobs.ts";
 import { createLlmConnectionsService } from "./services/llm-connections.ts";
 import { createProfileService } from "./services/profile.ts";
 import { createSettingsService } from "./services/settings.ts";
@@ -33,6 +34,7 @@ export function createCore({ dbPath, filesDir }: CoreOptions) {
     settings: createSettingsService(deps, changeLog),
     documents: createDocumentsService(deps, changeLog, filesDir),
     llmConnections: createLlmConnectionsService(deps, changeLog),
+    jobs: createJobsService(deps, changeLog),
   };
 }
 

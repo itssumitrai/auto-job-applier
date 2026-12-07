@@ -45,3 +45,12 @@ export function questionSimilarity(a: string, b: string): number {
   for (const t of ta) if (tb.has(t)) shared++;
   return (2 * shared) / (ta.size + tb.size);
 }
+
+/**
+ * Identifies "the same job" across URLs (a board link and a LinkedIn link to one posting). Null without company and
+ * title, which is too little to call two jobs the same.
+ */
+export function jobDedupeHash(company: string | null, title: string | null, location: string | null): string | null {
+  if (!company?.trim() || !title?.trim()) return null;
+  return [normalizeCompany(company), normalizeQuestion(title), normalizeQuestion(location ?? "")].join("|");
+}

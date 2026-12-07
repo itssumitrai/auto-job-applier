@@ -21,6 +21,14 @@ export {
 } from "./services/documents.ts";
 export { type Item, type ItemsService, NotFoundError } from "./services/items.ts";
 export type {
+  Application,
+  ImportBatch,
+  Job,
+  JobAddResult,
+  JobListQuery,
+  JobsService,
+} from "./services/jobs.ts";
+export type {
   LlmConnection,
   LlmConnectionsService,
   LlmTestOutcome,
@@ -28,4 +36,4 @@ export type {
 } from "./services/llm-connections.ts";
 export type { ProfileService, ProfileState, ProfileUpdateResult } from "./services/profile.ts";
 export type { SettingsKey, SettingsService, SettingsValue } from "./services/settings.ts";
-export { normalizeCompany, normalizeQuestion, questionSimilarity, questionTokens } from "./text.ts";
+export { jobDedupeHash, normalizeCompany, normalizeQuestion, questionSimilarity, questionTokens } from "./text.ts";
