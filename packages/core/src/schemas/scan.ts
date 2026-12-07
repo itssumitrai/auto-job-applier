@@ -1,13 +1,16 @@
 import { z } from "zod";
 
-/** Job boards the scanner reads through their public APIs. */
-export const scanSourceTypeSchema = z.enum(["greenhouse_board", "lever_board", "ashby_board"]);
+/**
+ * Job boards the scanner reads through their public APIs, and LinkedIn searches it reads in the user's own browser
+ * (opt-in, see `linkedinScanning`).
+ */
+export const scanSourceTypeSchema = z.enum(["greenhouse_board", "lever_board", "ashby_board", "linkedin_search"]);
 export type ScanSourceType = z.infer<typeof scanSourceTypeSchema>;
 
 export const scanSourceInputSchema = z.object({
   type: scanSourceTypeSchema,
-  /** The board's slug in its URL, e.g. `acme` in job-boards.greenhouse.io/acme. */
-  board: z.string().trim().min(1).max(200),
+  /** The board's slug in its URL (e.g. `acme` in job-boards.greenhouse.io/acme), or a LinkedIn search URL. */
+  board: z.string().trim().min(1).max(2000),
   label: z.string().trim().max(200).nullable().default(null),
   enabled: z.boolean().default(true),
   intervalHours: z
@@ -33,3 +36,6 @@ export const scanResultSchema = z.object({
   error: z.string().nullable(),
 });
 export type ScanResult = z.infer<typeof scanResultSchema>;
+
+/** LinkedIn is scanned at most this often per search, whatever the source's interval says. */
+export const LINKEDIN_MIN_INTERVAL_HOURS = 12;

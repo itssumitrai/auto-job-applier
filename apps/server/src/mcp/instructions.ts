@@ -33,7 +33,8 @@ export function workTheQueuePrompt(unattended: boolean, limit: number | null): s
   return `Work through my job queue${limit ? `, at most ${limit} jobs` : ""}, one job at a time:
 
 1. queue_next. Stop when it returns empty.
-2. browser_open the job's url (page_click its Apply button if it's a posting). Then form_autofill with company and
+2. If the job has needsApplyUrl (a LinkedIn listing), job_resolve_apply first and use the url it returns.
+   browser_open the job's url (page_click its Apply button if it's a posting). Then form_autofill with company and
    jobCountry, step by step through multi-page forms.
 3. ${asking}
 4. If there are blockers (CAPTCHA, login), application_log failed with the blocker in notes, and continue.

@@ -28,6 +28,8 @@ export function registerQueueTools(server: McpServer, { core }: McpContext): voi
           location: job.location,
           ats: job.ats,
           url: job.applyUrl ?? job.canonicalUrl,
+          /** LinkedIn listing without a known application page: call job_resolve_apply first. */
+          needsApplyUrl: job.source === "linkedin" && !job.applyUrl,
           notes: job.userNotes,
           description: job.description?.slice(0, DESCRIPTION_LIMIT) ?? null,
         },

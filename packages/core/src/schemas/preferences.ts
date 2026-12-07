@@ -25,6 +25,13 @@ export const appSettingsSchema = z.object({
   onboardingCompleted: z.boolean().default(false),
   /** Fill forms but never submit; for trying new ATS adapters. */
   dryRun: z.boolean().default(false),
+  /**
+   * Read LinkedIn job searches in the user's browser. Off by default: automated reading is against LinkedIn's User
+   * Agreement and can get the account restricted, so the user must opt in knowingly.
+   */
+  linkedinScanning: z.boolean().default(false),
+  /** Result pages read per LinkedIn search per scan (25 jobs each). */
+  linkedinMaxPages: z.number().int().min(1).max(5).default(2),
   /** Delay between browser actions, to look and behave like a person. */
   actionDelayMs: z.object({ min: z.number().int().nonnegative(), max: z.number().int().nonnegative() }).default({
     min: 150,

@@ -3,7 +3,7 @@ import { ExtensionPairing } from "../components/extension-pairing.tsx";
 import { type FieldDef, FieldForm } from "../components/field-form.tsx";
 import { LlmConnectionsList } from "../components/llm-connections.tsx";
 import { McpSetupPanel } from "../components/mcp-setup.tsx";
-import { Alert, Card, Checkbox, PageHeader, Spinner } from "../components/ui.tsx";
+import { Alert, Card, Checkbox, Field, PageHeader, Select, Spinner } from "../components/ui.tsx";
 import { errorMessage } from "../lib/api.ts";
 import { useAppSettings, useEeo, usePreferences } from "../lib/queries.ts";
 
@@ -142,6 +142,45 @@ function AppSettingsCard() {
   );
 }
 
+/** Opt-in only: reading LinkedIn automatically is against its User Agreement, so the user decides knowingly. */
+function LinkedInCard() {
+  const { query, update } = useAppSettings();
+  if (!query.data) return <Spinner />;
+  const settings: AppSettings = query.data;
+  return (
+    <Card title="LinkedIn scanning">
+      <div className="space-y-3">
+        <Alert tone="warning">
+          LinkedIn's User Agreement doesn't allow automated reading of its pages, and LinkedIn can restrict accounts
+          that do it. When on, the extension reads your saved searches in your own signed-in Chrome: in background tabs,
+          slowly, a few pages at a time, at most twice a day per search. It never applies, messages or clicks anything
+          on search pages. Company job boards (Sources) are the safer option.
+        </Alert>
+        <Checkbox
+          label="I understand the risk. Read my LinkedIn job searches."
+          checked={settings.linkedinScanning}
+          onChange={(e) => update.mutate({ linkedinScanning: e.target.checked })}
+        />
+        {settings.linkedinScanning && (
+          <Field label="Result pages per search per scan (25 jobs each)">
+            <Select
+              value={settings.linkedinMaxPages}
+              onChange={(e) => update.mutate({ linkedinMaxPages: Number(e.target.value) })}
+            >
+              {[1, 2, 3, 4, 5].map((n) => (
+                <option key={n} value={n}>
+                  {n}
+                </option>
+              ))}
+            </Select>
+          </Field>
+        )}
+        {update.error && <Alert tone="danger">{errorMessage(update.error)}</Alert>}
+      </div>
+    </Card>
+  );
+}
+
 export function SettingsPage() {
   return (
     <div className="space-y-6">
@@ -168,6 +207,7 @@ export function SettingsPage() {
       <PreferencesCard />
       <EeoCard />
       <AppSettingsCard />
+      <LinkedInCard />
     </div>
   );
 }

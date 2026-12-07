@@ -3,6 +3,7 @@ import type { SecretStore } from "@aja/llm";
 import type { Fetch } from "@aja/scanner";
 import Fastify, { type FastifyInstance } from "fastify";
 import { ExtensionBridge } from "./bridge/bridge.ts";
+import { browserRequest } from "./bridge/browser-request.ts";
 import { Pairing } from "./bridge/pairing.ts";
 import { createLlmRuntime } from "./llm.ts";
 import { createMcpContext } from "./mcp/context.ts";
@@ -66,7 +67,7 @@ export async function buildApp({
   registerSettingsRoutes(app, core);
   registerJobRoutes(app, core, fetch);
   registerQuestionRoutes(app, core);
-  registerScanSourceRoutes(app, core, fetch);
+  registerScanSourceRoutes(app, core, { fetch, browser: browserRequest(bridge) });
   await registerDocumentRoutes(app, core);
   const llm = createLlmRuntime(core, secrets);
   registerLlmRoutes(app, core, secrets, llm);

@@ -109,7 +109,7 @@ describe("runScan", () => {
     const { scanSource } = core.scanSources.add({ type: "greenhouse_board", board: "acme" }, { source: "web" });
     const { fetch } = fakeFetch(board);
 
-    const first = await runScan(core, scanSource, fetch);
+    const first = await runScan(core, scanSource, { fetch });
     expect(first).toEqual({ found: 5, added: 3, queued: 2, filtered: 2, error: null });
     const jobs = core.jobs.list();
     expect(jobs.map((j) => j.status).sort()).toEqual(["discovered", "queued", "queued"]);
@@ -121,20 +121,22 @@ describe("runScan", () => {
       scoreReasons: expect.arrayContaining(['Title matches "Backend Engineer"']),
     });
 
-    const second = await runScan(core, scanSource, fetch);
+    const second = await runScan(core, scanSource, { fetch });
     expect(second).toMatchObject({ found: 5, added: 0 });
     expect(core.scanSources.get(scanSource.id).lastResult).toEqual(second);
   });
 
   it("without preferences saves everything for review and queues nothing", async () => {
     const { scanSource } = core.scanSources.add({ type: "greenhouse_board", board: "acme" }, { source: "web" });
-    const result = await runScan(core, scanSource, fakeFetch(board).fetch);
+    const result = await runScan(core, scanSource, { fetch: fakeFetch(board).fetch });
     expect(result).toMatchObject({ added: 5, queued: 0, filtered: 0 });
   });
 
   it("records board errors instead of throwing", async () => {
     const { scanSource } = core.scanSources.add({ type: "lever_board", board: "nope" }, { source: "web" });
-    expect((await runScan(core, scanSource, fakeFetch(board).fetch)).error).toBe("No Lever job board with that name");
+    expect((await runScan(core, scanSource, { fetch: fakeFetch(board).fetch })).error).toBe(
+      "No Lever job board with that name",
+    );
   });
 });
 

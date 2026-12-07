@@ -21,7 +21,16 @@ const TYPE_LABEL: Record<ScanSourceDto["type"], string> = {
   greenhouse_board: "Greenhouse",
   lever_board: "Lever",
   ashby_board: "Ashby",
+  linkedin_search: "LinkedIn search",
 };
+
+/** A readable name for a source: the board slug, or a LinkedIn search's keywords and location. */
+function sourceName(source: ScanSourceDto): string {
+  if (source.label) return source.label;
+  if (source.type !== "linkedin_search") return source.board;
+  const params = new URL(source.board).searchParams;
+  return [params.get("keywords"), params.get("location")].filter(Boolean).join(" · ") || "LinkedIn search";
+}
 
 /** Company job boards scanned on a schedule; new matching jobs land on the Jobs page, strong matches queued. */
 export function SourcesPage() {
@@ -43,7 +52,7 @@ export function SourcesPage() {
       <Card title="Add a job board">
         <form onSubmit={submit} className="flex flex-wrap items-end gap-2">
           <div className="min-w-64 flex-1">
-            <Field label="Greenhouse, Lever or Ashby board link">
+            <Field label="Greenhouse, Lever or Ashby board link, or a LinkedIn job search (if turned on in Settings)">
               <Input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://jobs.lever.co/company" />
             </Field>
           </div>
@@ -83,15 +92,16 @@ function SourceRow({ source }: { source: ScanSourceDto }) {
     <li className="flex flex-wrap items-start gap-3 py-3">
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="font-medium">{source.label ?? source.board}</span>
+          <span className="font-medium">{sourceName(source)}</span>
           <Badge>{TYPE_LABEL[source.type]}</Badge>
           {!source.enabled && <Badge tone="warning">paused</Badge>}
         </div>
         <p className="text-sm text-muted">
-          {!source.lastRunAt
-            ? "Not scanned yet"
-            : result?.error
-              ? `Last scan failed: ${result.error}`
+          {result?.error
+            ? // Without a completed run the error is a "not yet" (e.g. the browser is closed); it retries by itself.
+              `${source.lastRunAt ? "Last scan failed" : "Waiting to scan"}: ${result.error}`
+            : !source.lastRunAt
+              ? "Not scanned yet"
               : `Last scan ${new Date(source.lastRunAt).toLocaleString()}: ${result?.found ?? 0} open, ${result?.added ?? 0} new, ${result?.queued ?? 0} queued, ${result?.filtered ?? 0} filtered out`}
         </p>
         {error && <Alert tone="danger">{errorMessage(error)}</Alert>}
@@ -102,11 +112,13 @@ function SourceRow({ source }: { source: ScanSourceDto }) {
           value={source.intervalHours}
           onChange={(e) => update.mutate({ id: source.id, intervalHours: Number(e.target.value) })}
         >
-          {[6, 12, 24, 72, 168].map((h) => (
-            <option key={h} value={h}>
-              every {h < 24 ? `${h} h` : `${h / 24} d`}
-            </option>
-          ))}
+          {[6, 12, 24, 72, 168]
+            .filter((h) => source.type !== "linkedin_search" || h >= 12)
+            .map((h) => (
+              <option key={h} value={h}>
+                every {h < 24 ? `${h} h` : `${h / 24} d`}
+              </option>
+            ))}
         </Select>
         <Checkbox
           label="On"
