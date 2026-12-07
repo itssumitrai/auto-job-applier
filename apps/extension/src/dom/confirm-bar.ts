@@ -68,6 +68,8 @@ export function showConfirmBar(doc: Document, summary: ConfirmSummary, dryRun: b
   bar.append(h2, p, dl, note, actions);
   root.append(style, bar);
   doc.documentElement.append(host);
+  // Focus the safe choice so a stray Enter never submits.
+  reject.focus();
 
   return new Promise((resolve) => {
     submit.addEventListener("click", (event) => {
