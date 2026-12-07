@@ -1,10 +1,11 @@
+import { join } from "node:path";
 import { createCore } from "@aja/core";
 import { buildApp } from "./app.ts";
 import { HOST, loadConfig } from "./config.ts";
 
 const config = loadConfig();
-const core = createCore(config.dbPath);
-const app = buildApp({ core, token: config.token, logger: true });
+const core = createCore({ dbPath: config.dbPath, filesDir: join(config.dataDir, "files") });
+const app = await buildApp({ core, token: config.token, logger: true });
 
 const shutdown = async () => {
   await app.close();

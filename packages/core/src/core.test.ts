@@ -1,16 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { type Core, createCore } from "./core.ts";
 import type { ChangeEvent } from "./events.ts";
 import { NotFoundError } from "./services/items.ts";
+import { createTestCore } from "./testing.ts";
 
-let core: Core;
+let core: ReturnType<typeof createTestCore>;
 
 beforeEach(() => {
-  core = createCore(":memory:");
+  core = createTestCore();
 });
 
 afterEach(() => {
-  core.close();
+  core.cleanup();
 });
 
 describe("profile", () => {

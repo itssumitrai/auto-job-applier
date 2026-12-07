@@ -1,23 +1,23 @@
-import { type Core, createCore } from "@aja/core";
+import { createTestCore } from "@aja/core/testing";
 import type { FastifyInstance } from "fastify";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { buildApp } from "./app.ts";
 import { CSRF_HEADER, TOKEN_COOKIE } from "./plugins/auth.ts";
 
 const TOKEN = "test-token";
-let core: Core;
+let core: ReturnType<typeof createTestCore>;
 let app: FastifyInstance;
 
-beforeEach(() => {
-  core = createCore(":memory:");
-  app = buildApp({ core, token: TOKEN });
+beforeEach(async () => {
+  core = createTestCore();
+  app = await buildApp({ core, token: TOKEN });
   // A throwaway authenticated write route so the CSRF rule can be exercised before real routes exist.
   app.post("/api/echo", async () => ({ ok: true }));
 });
 
 afterEach(async () => {
   await app.close();
-  core.close();
+  core.cleanup();
 });
 
 describe("auth", () => {

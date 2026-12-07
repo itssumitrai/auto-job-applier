@@ -42,14 +42,6 @@ export const profileItems = sqliteTable(
   (t) => [index("profile_items_kind_idx").on(t.kind, t.sortOrder)],
 );
 
-/** Voluntary self-identification. Only used when `optIn` is true; otherwise forms get "decline to answer". */
-export const eeo = sqliteTable("eeo", {
-  id: integer("id").primaryKey(),
-  optIn: integer("opt_in", { mode: "boolean" }).notNull().default(false),
-  data: text("data", { mode: "json" }).notNull().$type<Record<string, unknown>>(),
-  updatedAt: updatedAt(),
-});
-
 export const documents = sqliteTable("documents", {
   id: id(),
   kind: text("kind").notNull().$type<"resume" | "cover_letter" | "transcript" | "other">(),

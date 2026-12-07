@@ -6,6 +6,13 @@ export * from "./schemas/index.ts";
 export type { Answer, AnswerListQuery, AnswerSaveResult, AnswersService } from "./services/answers.ts";
 export type { ChangeLogEntry, ChangeLogQuery, ChangeLogService } from "./services/change-log.ts";
 export type { WriteContext } from "./services/context.ts";
+export {
+  type DocumentsService,
+  InvalidDocumentError,
+  type NewDocument,
+  type StoredDocument,
+} from "./services/documents.ts";
 export { type Item, type ItemsService, NotFoundError } from "./services/items.ts";
 export type { ProfileService, ProfileState, ProfileUpdateResult } from "./services/profile.ts";
+export type { SettingsKey, SettingsService, SettingsValue } from "./services/settings.ts";
 export { normalizeCompany, normalizeQuestion } from "./text.ts";
