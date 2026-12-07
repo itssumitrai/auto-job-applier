@@ -1,16 +1,21 @@
 /** Response shapes of the Hub API. Row types come from core (type-only imports, nothing server-side is bundled). */
 import type {
   Answer,
+  Application,
   ChangeEvent,
+  ImportBatch,
+  ImportOutcome,
   Item,
   ItemKind,
+  Job,
+  JobStatus,
   LlmConnection,
   Profile,
   ProfileField,
   StoredDocument,
 } from "@aja/core";
 
-export type { Answer, ChangeEvent, Item, ItemKind, Profile, ProfileField };
+export type { Answer, ChangeEvent, ImportOutcome, Item, ItemKind, JobStatus, Profile, ProfileField };
 
 /** JSON turns Dates into strings. */
 type Jsonified<T> = { [K in keyof T]: T[K] extends Date ? string : T[K] extends Date | null ? string | null : T[K] };
@@ -71,3 +76,8 @@ export interface ParseResponse {
   plan: { profile: ProfileFieldProposal[]; items: Record<ItemKind, ItemProposal[]> };
   defaultSelection: ImportSelection;
 }
+
+export type JobDto = Jsonified<Job>;
+export type ApplicationDto = Jsonified<Application>;
+export type JobDetailDto = JobDto & { applications: ApplicationDto[] };
+export type ImportBatchDto = Jsonified<ImportBatch> & { counts?: Partial<Record<JobStatus, number>> };
