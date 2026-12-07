@@ -4,6 +4,8 @@ import { createCore } from "@aja/core";
 import { createSecretStore } from "@aja/llm";
 import { createScanScheduler } from "@aja/scanner";
 import { buildApp } from "./app.ts";
+import { ExtensionBridge } from "./bridge/bridge.ts";
+import { browserRequest } from "./bridge/browser-request.ts";
 import { HOST, loadConfig } from "./config.ts";
 
 const config = loadConfig();
@@ -11,8 +13,10 @@ const core = createCore({ dbPath: config.dbPath, filesDir: join(config.dataDir, 
 const secrets = createSecretStore(join(config.dataDir, "secrets.json"));
 const webDir = process.env.AJA_WEB_DIR ?? fileURLToPath(new URL("../../web/dist", import.meta.url));
 const skillPath = fileURLToPath(new URL("../../../plugin/skills/job-apply/SKILL.md", import.meta.url));
+const bridge = new ExtensionBridge();
 const app = await buildApp({
   core,
+  bridge,
   token: config.token,
   secrets: secrets.store,
   skillPath,
@@ -23,7 +27,11 @@ const app = await buildApp({
   logger: true,
 });
 
-const scanner = createScanScheduler(core, { fetch: globalThis.fetch, onError: (e) => app.log.error(e, "scan failed") });
+const scanner = createScanScheduler(core, {
+  fetch: globalThis.fetch,
+  browser: browserRequest(bridge),
+  onError: (e) => app.log.error(e, "scan failed"),
+});
 
 const shutdown = async () => {
   scanner.stop();

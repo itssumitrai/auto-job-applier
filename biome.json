@@ -7,7 +7,12 @@
   },
   "files": {
     "ignoreUnknown": true,
-    "includes": ["**", "!**/drizzle/meta", "!fixtures/forms/*-{job-board,apply,application}.html"]
+    "includes": [
+      "**",
+      "!**/drizzle/meta",
+      "!fixtures/forms/*-{job-board,apply,application}.html",
+      "!fixtures/pages/*.html"
+    ]
   },
   "formatter": {
     "enabled": true,

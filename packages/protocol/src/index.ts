@@ -55,6 +55,32 @@ export const methods = {
     result: z.object({ ok: z.boolean(), error: z.string().nullable().default(null) }),
   },
   screenshot: { params: z.object({ tabId }), result: z.object({ dataUrl: z.string() }) },
+  /** Job cards on a search results page (LinkedIn), after scrolling so every card renders. */
+  job_cards: {
+    params: z.object({ tabId }),
+    result: z.object({
+      jobs: z.array(
+        z.object({
+          externalId: z.string(),
+          url: z.string(),
+          title: z.string().nullable(),
+          company: z.string().nullable(),
+          location: z.string().nullable(),
+          easyApply: z.boolean(),
+        }),
+      ),
+      unrendered: z.number().int(),
+      hasNext: z.boolean(),
+    }),
+  },
+  /**
+   * Where a LinkedIn job page's Apply button leads. When the page doesn't say, the extension clicks it and reads the
+   * tab it opens, then closes that tab. Never applies: it only finds the company's application page.
+   */
+  apply_target: {
+    params: z.object({ tabId }),
+    result: z.object({ kind: z.enum(["easy_apply", "external", "none"]), url: z.string().nullable() }),
+  },
   /**
    * Shows the confirm bar with a summary and waits for the user. Only on the user's click does the extension press
    * the page's submit button itself. Never submits in dry-run mode.

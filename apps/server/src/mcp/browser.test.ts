@@ -197,3 +197,49 @@ describe("browser tools", () => {
     });
   });
 });
+
+describe("LinkedIn jobs", () => {
+  it("resolves the application page in a background tab and queue_next stops asking for it", async () => {
+    const { job } = core.jobs.add(
+      {
+        source: "linkedin",
+        listingUrl: "https://www.linkedin.com/jobs/view/41",
+        canonicalUrl: "https://www.linkedin.com/jobs/view/41",
+        status: "queued",
+      },
+      { source: "web" },
+    );
+    bridge.handlers.open_tab = () => ({ tabId: 9 });
+    bridge.handlers.close_tab = () => ({ ok: true });
+    bridge.handlers.apply_target = () => ({
+      kind: "external",
+      url: "https://jobs.lever.co/acme/123e4567-e89b-12d3-a456-426614174000/apply",
+    });
+
+    const resolved = await call("job_resolve_apply", { jobId: job.id });
+    expect(resolved.data).toMatchObject({ kind: "external", ats: "lever" });
+    expect(bridge.calls[0]).toEqual({
+      method: "open_tab",
+      params: { url: "https://www.linkedin.com/jobs/view/41", active: false },
+    });
+    expect(bridge.calls.at(-1)?.method).toBe("close_tab");
+
+    const next = await call<{ job: { url: string; needsApplyUrl: boolean } }>("queue_next");
+    expect(next.data.job).toMatchObject({ url: expect.stringContaining("jobs.lever.co"), needsApplyUrl: false });
+  });
+
+  it("won't add LinkedIn searches until the user opts in", async () => {
+    const search = "https://www.linkedin.com/jobs/search/?keywords=go";
+    expect((await call("scan_source_add", { url: search })).data).toMatchObject({
+      error: expect.stringContaining("off"),
+    });
+    const rest = await app.inject({
+      method: "POST",
+      url: "/api/scan-sources",
+      headers: { authorization: `Bearer ${TOKEN}` },
+      payload: { url: search },
+    });
+    expect(rest.json()).toMatchObject({ error: "linkedin_disabled" });
+    expect(core.scanSources.list()).toHaveLength(0);
+  });
+});

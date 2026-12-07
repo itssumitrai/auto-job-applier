@@ -1,6 +1,7 @@
 import { and, desc, eq } from "drizzle-orm";
 import { scanSources } from "../db/schema.ts";
 import {
+  LINKEDIN_MIN_INTERVAL_HOURS,
   type ScanResult,
   type ScanSourceInput,
   type ScanSourcePatch,
@@ -37,7 +38,11 @@ export function createScanSourcesService({ db, bus }: ServiceDeps, changeLog: Ch
         .from(scanSources)
         .where(eq(scanSources.enabled, true))
         .all()
-        .filter((s) => !s.lastRunAt || now.getTime() - s.lastRunAt.getTime() >= s.intervalHours * 3_600_000);
+        .filter((s) => {
+          const hours =
+            s.type === "linkedin_search" ? Math.max(s.intervalHours, LINKEDIN_MIN_INTERVAL_HOURS) : s.intervalHours;
+          return !s.lastRunAt || now.getTime() - s.lastRunAt.getTime() >= hours * 3_600_000;
+        });
     },
 
     /** Adds a board; adding one that exists returns it (re-enabled). */
@@ -87,11 +92,14 @@ export function createScanSourcesService({ db, bus }: ServiceDeps, changeLog: Ch
       emit(id, "delete", source);
     },
 
-    /** Not audited: run bookkeeping, not user data. */
-    recordRun(id: string, result: ScanResult, at = new Date()): ScanSource {
+    /**
+     * Not audited: run bookkeeping, not user data. `at: null` records the result without counting it as a run, so a
+     * scan that couldn't start (e.g. the browser was closed) is retried on the next tick.
+     */
+    recordRun(id: string, result: ScanResult, at: Date | null = new Date()): ScanSource {
       const row = db
         .update(scanSources)
-        .set({ lastRunAt: at, lastResult: result })
+        .set(at ? { lastRunAt: at, lastResult: result } : { lastResult: result })
         .where(eq(scanSources.id, id))
         .returning()
         .get();

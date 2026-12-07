@@ -94,6 +94,11 @@ When the user asks you to apply to their queued jobs (or uses the `work-the-queu
 
 For a job the user names directly, `application_start` with its `jobId` instead of `queue_next`.
 
+**LinkedIn jobs** (`needsApplyUrl: true`): call `job_resolve_apply` first. `external` → apply on the returned company
+page as usual; `easy_apply` → the form is LinkedIn's Easy Apply dialog on the job page (fill it the same way; the
+submit still needs the user's click); `none` → log `failed` with the reason. Never turn on LinkedIn scanning for the
+user: it's an explicit opt-in in Settings because it can put their LinkedIn account at risk.
+
 ## Importing a resume
 
 If the web app has no LLM connected, you do the parsing:
@@ -128,5 +133,6 @@ If the web app has no LLM connected, you do the parsing:
 | `queue_next`        | Claim the next queued job                                 |
 | `application_log`   | Record how an application ended                           |
 | `questions_defer`   | Leave a question in the user's inbox (unattended)         |
-| `scan_source_add`   | Watch a company's Greenhouse/Lever/Ashby board            |
+| `scan_source_add`   | Watch a company board or a LinkedIn search (if opted in)  |
 | `scan_sources_list` | Boards being scanned and their last results               |
+| `job_resolve_apply` | Find where a LinkedIn job is really applied to            |

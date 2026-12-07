@@ -1,6 +1,7 @@
 import type { FieldValue, FormSnapshot } from "@aja/form-engine";
 import { type ConfirmSummary, showConfirmBar } from "./confirm-bar.ts";
 import { fillEntry, readValue, uploadFile } from "./fill.ts";
+import { clickApply, readApplyTarget, readJobCards, renderAllCards } from "./job-pages.ts";
 import { buildSnapshot, buttonKind, pageText, Registry } from "./snapshot.ts";
 import { clean } from "./walk.ts";
 
@@ -11,6 +12,9 @@ export type FrameCommand =
   | { op: "fill"; fills: { fieldId: string; value: FieldValue }[] }
   | { op: "upload"; fieldId: string; file: { name: string; mimeType: string; base64: string } }
   | { op: "click"; elementId: string }
+  | { op: "job_cards" }
+  | { op: "apply_target" }
+  | { op: "apply_click" }
   | { op: "confirm"; summary: ConfirmSummary; submitButtonId: string | null; dryRun: boolean };
 
 export interface FillResult {
@@ -72,6 +76,13 @@ export function createFrameHandler(doc: Document) {
         button.click();
         return { ok: true, error: null };
       }
+      case "job_cards":
+        await renderAllCards(doc);
+        return readJobCards(doc);
+      case "apply_target":
+        return readApplyTarget(doc);
+      case "apply_click":
+        return clickApply(doc);
       case "confirm": {
         const decision = await showConfirmBar(doc, cmd.summary, cmd.dryRun);
         if (decision.decision === "reject") return { decision: "rejected", note: decision.note };

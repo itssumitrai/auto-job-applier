@@ -2,6 +2,7 @@ import { formSnapshotSchema } from "@aja/form-engine";
 import { type Method, type MethodResult, methods, type RequestMessage } from "@aja/protocol";
 import { browser } from "wxt/browser";
 import type { FrameCommand } from "./dom/handler.ts";
+import type { ApplyTarget } from "./dom/job-pages.ts";
 
 const CONTENT_SCRIPT = "/content-scripts/content.js";
 
@@ -40,6 +41,39 @@ async function inFrame(tabId: number, frameId: number, command: FrameCommand): P
 /** Tabs opened for applications; others are only touched when the AI names them explicitly. */
 const controlled = new Set<number>();
 browser.tabs.onRemoved.addListener((tabId) => controlled.delete(tabId));
+
+const isLinkedIn = (url: string | undefined) =>
+  !url || url === "about:blank" || /^https?:\/\/([^/]*\.)?linkedin\.com\//.test(url);
+
+/**
+ * Clicks an external Apply button and reports where it leads: the tab it opens (closed again afterwards) or, if it
+ * navigates in place, the new location. Gives up after 15 s.
+ */
+async function followApplyClick(tabId: number): Promise<MethodResult<"apply_target">> {
+  let opened: number | null = null;
+  const onCreated = (tab: { id?: number; openerTabId?: number }) => {
+    if (tab.openerTabId === tabId && tab.id !== undefined) opened = tab.id;
+  };
+  browser.tabs.onCreated.addListener(onCreated);
+  try {
+    if (!(await inFrame(tabId, 0, { op: "apply_click" }))) return { kind: "none", url: null };
+    const deadline = Date.now() + 15_000;
+    while (Date.now() < deadline) {
+      await new Promise((r) => setTimeout(r, 300));
+      const watched = opened ?? tabId;
+      const tab = await browser.tabs.get(watched).catch(() => null);
+      const url = tab?.pendingUrl ?? tab?.url;
+      if (tab && !isLinkedIn(url)) {
+        if (opened !== null) await browser.tabs.remove(opened).catch(() => undefined);
+        return { kind: "external", url: url ?? null };
+      }
+    }
+    if (opened !== null) await browser.tabs.remove(opened).catch(() => undefined);
+    return { kind: "none", url: null };
+  } finally {
+    browser.tabs.onCreated.removeListener(onCreated);
+  }
+}
 
 type Handler<M extends Method> = (
   params: ReturnType<(typeof methods)[M]["params"]["parse"]>,
@@ -117,6 +151,14 @@ const handlers: { [M in Method]: Handler<M> } = {
     if (!tab?.windowId) throw new Error("Tab has no window");
     await browser.windows.update(tab.windowId, { focused: true });
     return { dataUrl: await browser.tabs.captureVisibleTab(tab.windowId, { format: "png" }) };
+  },
+
+  job_cards: async ({ tabId }) => (await inFrame(tabId, 0, { op: "job_cards" })) as MethodResult<"job_cards">,
+
+  apply_target: async ({ tabId }) => {
+    const target = (await inFrame(tabId, 0, { op: "apply_target" })) as ApplyTarget;
+    if (target.kind !== "external_click") return target;
+    return followApplyClick(tabId);
   },
 
   confirm_submit: async ({ tabId, submitButtonId, dryRun, summary, timeoutMs }) => {

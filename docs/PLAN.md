@@ -340,6 +340,14 @@ location/remote, seniority; exclusions rule a job out), keeps scores ≥ 40 as `
 daily cap. Without preferences everything is kept for review and nothing is queued. Sources are managed on the
 **Sources** page (paste a board or posting link) or with `scan_source_add`.
 
+**LinkedIn as built:** opt-in via Settings → LinkedIn scanning (off by default, with the risk spelled out). A
+`linkedin_search` source is a saved search URL. Scans run only while the extension is connected (otherwise they wait
+without counting as a run), at most every 12 h, reading 1–5 result pages per scan (setting, default 2) in background
+tabs with 2–4 s and 6–15 s pauses. The extension's `job_cards` command scrolls the virtualized list so cards render
+and reads them; it clicks nothing. Apply URLs are resolved lazily per job with `job_resolve_apply` (protocol
+`apply_target`): the company apply URL embedded in the page, the signed-out offsite link, Easy Apply, or as a last
+resort clicking the external Apply button and reading the tab it opens. Fixtures are synthetic (`fixtures/pages`).
+
 Deferred (D4): Workday tenants, HN "Who is hiring", RSS, Indeed, Wellfound, Dice, regional boards.
 
 **LinkedIn caveat:** automated scraping is against LinkedIn's User Agreement and can get the account restricted.
