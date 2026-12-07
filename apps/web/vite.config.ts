@@ -13,7 +13,6 @@ function hubToken(): string | undefined {
 }
 
 const hub = `http://127.0.0.1:${process.env.AJA_PORT ?? DEFAULT_PORT}`;
-const token = hubToken();
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
@@ -24,7 +23,13 @@ export default defineConfig({
       "/api": {
         target: hub,
         changeOrigin: true,
-        headers: token ? { authorization: `Bearer ${token}` } : {},
+        // Read per request: on a first run the Hub creates the token after Vite has started.
+        configure: (proxy) => {
+          proxy.on("proxyReq", (req) => {
+            const token = hubToken();
+            if (token) req.setHeader("authorization", `Bearer ${token}`);
+          });
+        },
       },
     },
   },
