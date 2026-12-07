@@ -1,8 +1,9 @@
 import { sql } from "drizzle-orm";
-import { index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+import { index, integer, real, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 import type { AnswerScope, AnswerType, AnswerValue } from "../schemas/answers.ts";
 import type { ChangeSource } from "../schemas/common.ts";
 import type { ItemKind } from "../schemas/items.ts";
+import type { ApplicationStatus, JobSource, JobStatus } from "../schemas/jobs.ts";
 
 const id = () =>
   text("id")
@@ -138,3 +139,69 @@ export const llmConnections = sqliteTable("llm_connections", {
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });
+
+/** A set of links the user added together (single link, bulk paste, file import). */
+export const importBatches = sqliteTable("import_batches", {
+  id: id(),
+  label: text("label"),
+  createdAt: createdAt(),
+});
+
+/** Jobs to apply to: added by the user or found by a scanner. */
+export const jobs = sqliteTable(
+  "jobs",
+  {
+    id: id(),
+    source: text("source").notNull().$type<JobSource>(),
+    externalId: text("external_id"),
+    listingUrl: text("listing_url").notNull(),
+    canonicalUrl: text("canonical_url").notNull(),
+    applyUrl: text("apply_url"),
+    ats: text("ats"),
+    title: text("title"),
+    company: text("company"),
+    location: text("location"),
+    remote: integer("remote", { mode: "boolean" }),
+    salaryText: text("salary_text"),
+    description: text("description"),
+    /** Normalized company + title + location, to spot the same job posted under different URLs. */
+    dedupeHash: text("dedupe_hash"),
+    duplicateOf: text("duplicate_of"),
+    score: real("score"),
+    scoreReasons: text("score_reasons", { mode: "json" }).notNull().$type<string[]>().default(sql`'[]'`),
+    status: text("status").notNull().$type<JobStatus>(),
+    priority: integer("priority").notNull().default(0),
+    userNotes: text("user_notes"),
+    importBatchId: text("import_batch_id").references(() => importBatches.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    uniqueIndex("jobs_canonical_url_uq").on(t.canonicalUrl),
+    index("jobs_queue_idx").on(t.status, t.priority, t.score),
+    index("jobs_dedupe_idx").on(t.dedupeHash),
+    index("jobs_batch_idx").on(t.importBatchId),
+  ],
+);
+
+/** One attempt at applying to a job: what was filled and how it ended. */
+export const applications = sqliteTable(
+  "applications",
+  {
+    id: id(),
+    jobId: text("job_id")
+      .notNull()
+      .references(() => jobs.id, { onDelete: "cascade" }),
+    status: text("status").notNull().$type<ApplicationStatus>(),
+    filledFields: text("filled_fields", { mode: "json" })
+      .notNull()
+      .$type<{ label: string; value: string; source?: string }[]>()
+      .default(sql`'[]'`),
+    notes: text("notes"),
+    startedAt: integer("started_at", { mode: "timestamp_ms" })
+      .notNull()
+      .$defaultFn(() => new Date()),
+    finishedAt: integer("finished_at", { mode: "timestamp_ms" }),
+  },
+  (t) => [index("applications_job_idx").on(t.jobId)],
+);
