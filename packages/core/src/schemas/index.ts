@@ -5,3 +5,4 @@ export * from "./items.ts";
 export * from "./jobs.ts";
 export * from "./preferences.ts";
 export * from "./profile.ts";
+export * from "./questions.ts";

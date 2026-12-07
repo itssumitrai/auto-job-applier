@@ -7,6 +7,7 @@ import { createItemsService } from "./services/items.ts";
 import { createJobsService } from "./services/jobs.ts";
 import { createLlmConnectionsService } from "./services/llm-connections.ts";
 import { createProfileService } from "./services/profile.ts";
+import { createQuestionsService } from "./services/questions.ts";
 import { createSettingsService } from "./services/settings.ts";
 
 export interface CoreOptions {
@@ -22,6 +23,7 @@ export function createCore({ dbPath, filesDir }: CoreOptions) {
   const bus = new EventBus();
   const deps = { db, bus };
   const changeLog = createChangeLogService(deps);
+  const answers = createAnswersService(deps, changeLog);
 
   return {
     db: db as Db,
@@ -30,7 +32,8 @@ export function createCore({ dbPath, filesDir }: CoreOptions) {
     changeLog,
     profile: createProfileService(deps, changeLog),
     items: createItemsService(deps, changeLog),
-    answers: createAnswersService(deps, changeLog),
+    answers,
+    questions: createQuestionsService(deps, changeLog, answers),
     settings: createSettingsService(deps, changeLog),
     documents: createDocumentsService(deps, changeLog, filesDir),
     llmConnections: createLlmConnectionsService(deps, changeLog),

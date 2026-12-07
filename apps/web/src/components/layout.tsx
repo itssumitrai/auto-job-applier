@@ -1,9 +1,11 @@
 import { Link, Outlet } from "@tanstack/react-router";
-import { Briefcase, FileText, ListChecks, MessageSquareText, Settings, UserRound } from "lucide-react";
+import { Briefcase, FileText, Inbox, ListChecks, MessageSquareText, Settings, UserRound } from "lucide-react";
 import { useLiveUpdates } from "../lib/live-updates.ts";
+import { useOpenQuestionCount } from "../lib/queries.ts";
 
 const nav = [
   { to: "/jobs", label: "Jobs", icon: ListChecks },
+  { to: "/inbox", label: "Inbox", icon: Inbox },
   { to: "/profile", label: "Profile", icon: UserRound },
   { to: "/answers", label: "Answer bank", icon: MessageSquareText },
   { to: "/documents", label: "Documents", icon: FileText },
@@ -12,6 +14,7 @@ const nav = [
 
 export function Layout() {
   useLiveUpdates();
+  const openQuestions = useOpenQuestionCount().data?.open ?? 0;
   return (
     <div className="flex min-h-screen flex-col md:flex-row">
       <aside className="border-b border-border bg-surface md:w-56 md:border-r md:border-b-0">
@@ -27,6 +30,9 @@ export function Layout() {
               activeProps={{ className: "bg-bg font-medium !text-[var(--color-text)]" }}
             >
               <Icon className="size-4" /> {label}
+              {to === "/inbox" && openQuestions > 0 && (
+                <span className="ml-auto rounded-full bg-accent px-1.5 text-xs text-accent-fg">{openQuestions}</span>
+              )}
             </Link>
           ))}
         </nav>

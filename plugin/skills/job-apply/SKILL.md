@@ -80,6 +80,20 @@ the user the outcome per link: `ready`, `duplicate`, `needs_browser`, `job_board
 `closed` or `invalid`. Pass `queue: true` only if they want to apply right away. `jobs_list` / `jobs_get` show what's
 saved; `jobs_update` corrects details or changes status.
 
+## Working the queue
+
+When the user asks you to apply to their queued jobs (or uses the `work-the-queue` prompt):
+
+1. `queue_next` → a job and an `applicationId`. Stop when it says `empty`.
+2. Fill the application as above.
+3. Finish every job with `application_log`: `submitted` only after `form_submit` returned `submitted`; `needs_input`
+   when questions are waiting; `failed` with the blocker in `notes`; `skipped` if the user says so.
+4. **Unattended runs** (the user said they won't be watching): never wait for chat replies. Record each unknown with
+   `questions_defer` (jobId, company, field type, options), log `needs_input`, and continue with the next job. The
+   user answers in the web inbox; the answer is saved and the job returns to the queue.
+
+For a job the user names directly, `application_start` with its `jobId` instead of `queue_next`.
+
 ## Importing a resume
 
 If the web app has no LLM connected, you do the parsing:
@@ -92,22 +106,25 @@ If the web app has no LLM connected, you do the parsing:
 
 ## Useful tools
 
-| Tool             | Use                                                       |
-| ---------------- | --------------------------------------------------------- |
-| `profile_get`    | Read profile sections, preferences, EEO stance, documents |
-| `answers_search` | Find saved answers for a question                         |
-| `answers_save`   | Save a new or corrected answer                            |
-| `profile_update` | Change top-level profile fields (with consent)            |
-| `profile_item_*` | Add/update/remove experience, education, skills, …        |
-| `documents_list` | Pick the resume / cover letter to attach                  |
-| `changes_recent` | Show the user what changed recently and by whom           |
-| `browser_status` | Is the extension connected; open tabs                     |
-| `browser_open`   | Open an application in a new tab                          |
-| `form_autofill`  | Fill everything known; returns what's left                |
-| `form_snapshot`  | Read fields, buttons, errors, blockers                    |
-| `form_fill`      | Set specific fields                                       |
-| `form_upload`    | Attach a stored document                                  |
-| `page_click`     | Next / Continue / Add (never submit)                      |
-| `form_submit`    | Hand off to the user's confirm click                      |
-| `jobs_add`       | Add job links (single or bulk)                            |
-| `jobs_list`      | Saved jobs and status counts                              |
+| Tool              | Use                                                       |
+| ----------------- | --------------------------------------------------------- |
+| `profile_get`     | Read profile sections, preferences, EEO stance, documents |
+| `answers_search`  | Find saved answers for a question                         |
+| `answers_save`    | Save a new or corrected answer                            |
+| `profile_update`  | Change top-level profile fields (with consent)            |
+| `profile_item_*`  | Add/update/remove experience, education, skills, …        |
+| `documents_list`  | Pick the resume / cover letter to attach                  |
+| `changes_recent`  | Show the user what changed recently and by whom           |
+| `browser_status`  | Is the extension connected; open tabs                     |
+| `browser_open`    | Open an application in a new tab                          |
+| `form_autofill`   | Fill everything known; returns what's left                |
+| `form_snapshot`   | Read fields, buttons, errors, blockers                    |
+| `form_fill`       | Set specific fields                                       |
+| `form_upload`     | Attach a stored document                                  |
+| `page_click`      | Next / Continue / Add (never submit)                      |
+| `form_submit`     | Hand off to the user's confirm click                      |
+| `jobs_add`        | Add job links (single or bulk)                            |
+| `jobs_list`       | Saved jobs and status counts                              |
+| `queue_next`      | Claim the next queued job                                 |
+| `application_log` | Record how an application ended                           |
+| `questions_defer` | Leave a question in the user's inbox (unattended)         |
