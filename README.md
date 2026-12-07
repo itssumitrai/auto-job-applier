@@ -22,8 +22,8 @@ pnpm install
 pnpm dev
 ```
 
-`pnpm dev` starts the Hub (port 4319), the web app on Vite with hot reload (**http://127.0.0.1:5173**), and the
-extension in watch mode. Your data lives in your OS app-data folder (override with `AJA_DATA_DIR`), so restarts keep
+`pnpm dev` starts the Hub (port 4319), the web app on Vite with hot reload, and the extension in watch mode. Open
+the web app at the URL Vite prints (the first free port from 5173 up). Your data lives in your OS app-data folder (override with `AJA_DATA_DIR`), so restarts keep
 everything.
 
 Then, in the web app:
