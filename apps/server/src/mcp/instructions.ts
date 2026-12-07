@@ -22,3 +22,25 @@ each step → form_submit. Re-run form_snapshot after the page changes and fix a
 
 Resume import without an in-app LLM: resume_get_unparsed → extract the JSON it describes → profile_import_preview →
 show the user the proposed changes → profile_import_apply with the fields and entries they approved.`;
+
+/** The `work-the-queue` prompt. Unattended: the user isn't in the chat, so unknowns go to the inbox. */
+export function workTheQueuePrompt(unattended: boolean, limit: number | null): string {
+  const asking = unattended
+    ? "The user is NOT watching this chat. Never wait for chat replies. For each question you can't answer from " +
+      "profile_get / answers_search, call questions_defer (with jobId, company, field type and options) and continue " +
+      "with the remaining fields. If anything was deferred, application_log the job as needs_input and move on."
+    : "Ask the user in chat for anything you can't answer from saved data (one message per job), then answers_save.";
+  return `Work through my job queue${limit ? `, at most ${limit} jobs` : ""}, one job at a time:
+
+1. queue_next. Stop when it returns empty.
+2. browser_open the job's url (page_click its Apply button if it's a posting). Then form_autofill with company and
+   jobCountry, step by step through multi-page forms.
+3. ${asking}
+4. If there are blockers (CAPTCHA, login), application_log failed with the blocker in notes, and continue.
+5. When every required field is filled, form_submit. Only my click in the browser submits. On "submitted" call
+   application_log submitted with the filled fields; on "rejected" fix what my note says and form_submit again; on
+   "timeout" application_log needs_input with the note "waiting for confirmation".
+6. Never fabricate a value. Then go to the next job.
+
+Finish with a short summary: applied, waiting for input, skipped/failed (with reasons).`;
+}

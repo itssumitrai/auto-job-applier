@@ -18,6 +18,7 @@ import { registerLlmRoutes } from "./routes/llm.ts";
 import { registerMcpRoutes } from "./routes/mcp.ts";
 import { registerMcpSetupRoutes } from "./routes/mcp-setup.ts";
 import { registerProfileRoutes } from "./routes/profile.ts";
+import { registerQuestionRoutes } from "./routes/questions.ts";
 import { registerResumeRoutes } from "./routes/resume.ts";
 import { registerSettingsRoutes } from "./routes/settings.ts";
 import { registerWebRoutes } from "./routes/web.ts";
@@ -63,6 +64,7 @@ export async function buildApp({
   registerAnswerRoutes(app, core);
   registerSettingsRoutes(app, core);
   registerJobRoutes(app, core, fetch);
+  registerQuestionRoutes(app, core);
   await registerDocumentRoutes(app, core);
   const llm = createLlmRuntime(core, secrets);
   registerLlmRoutes(app, core, secrets, llm);

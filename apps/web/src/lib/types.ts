@@ -10,6 +10,7 @@ import type {
   Job,
   JobStatus,
   LlmConnection,
+  PendingQuestion,
   Profile,
   ProfileField,
   StoredDocument,
@@ -81,3 +82,4 @@ export type JobDto = Jsonified<Job>;
 export type ApplicationDto = Jsonified<Application>;
 export type JobDetailDto = JobDto & { applications: ApplicationDto[] };
 export type ImportBatchDto = Jsonified<ImportBatch> & { counts?: Partial<Record<JobStatus, number>> };
+export type PendingQuestionDto = Jsonified<PendingQuestion>;

@@ -3,12 +3,13 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { HUB_VERSION } from "../routes/health.ts";
 import { json, type McpContext } from "./context.ts";
-import { SERVER_INSTRUCTIONS } from "./instructions.ts";
+import { SERVER_INSTRUCTIONS, workTheQueuePrompt } from "./instructions.ts";
 import { registerAnswerTools } from "./tools-answers.ts";
 import { registerBrowserTools } from "./tools-browser.ts";
 import { registerDocumentTools } from "./tools-documents.ts";
 import { registerJobTools } from "./tools-jobs.ts";
 import { readProfile, registerProfileTools } from "./tools-profile.ts";
+import { registerQueueTools } from "./tools-queue.ts";
 
 function skillText(ctx: McpContext): string {
   if (ctx.skillPath && existsSync(ctx.skillPath)) {
@@ -30,6 +31,7 @@ export function createMcpServer(ctx: McpContext): McpServer {
   registerDocumentTools(server, ctx);
   registerBrowserTools(server, ctx);
   registerJobTools(server, ctx);
+  registerQueueTools(server, ctx);
 
   server.registerResource(
     "profile",
@@ -65,6 +67,26 @@ export function createMcpServer(ctx: McpContext): McpServer {
     "job-apply-guide",
     { title: "Job application guide", description: "How to use these tools to fill job applications" },
     async () => ({ messages: [{ role: "user", content: { type: "text", text: skillText(ctx) } }] }),
+  );
+
+  server.registerPrompt(
+    "work-the-queue",
+    {
+      title: "Apply to my queued jobs",
+      description: "Apply to queued jobs one by one. Unattended mode leaves questions in the web inbox.",
+      argsSchema: {
+        unattended: z.enum(["yes", "no"]).optional().describe("yes if you won't be watching the chat"),
+        limit: z.string().regex(/^\d+$/).optional().describe("Maximum number of jobs"),
+      },
+    },
+    async ({ unattended, limit }) => ({
+      messages: [
+        {
+          role: "user",
+          content: { type: "text", text: workTheQueuePrompt(unattended === "yes", limit ? Number(limit) : null) },
+        },
+      ],
+    }),
   );
 
   server.registerPrompt(

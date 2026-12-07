@@ -13,6 +13,7 @@ import type {
   JobStatus,
   LlmConnectionDto,
   ParseResponse,
+  PendingQuestionDto,
   ProfileStateDto,
   ProviderInfo,
 } from "./types.ts";
@@ -43,6 +44,7 @@ export function invalidateForEntity(client: QueryClient, entity: string): void {
     job: ["jobs"],
     application: ["jobs"],
     import_batch: ["imports"],
+    pending_question: ["questions"],
   };
   const key = map[entity] ?? ["items", entity];
   void client.invalidateQueries({ queryKey: key });
@@ -288,6 +290,40 @@ export function useJobMutations() {
     }),
     remove: useMutation({
       mutationFn: (id: string) => api<void>(`/api/jobs/${id}`, { method: "DELETE" }),
+      onSuccess,
+    }),
+  };
+}
+
+// Pending questions inbox
+
+export const useQuestions = (status: "open" | "answered" | "dismissed" = "open") =>
+  useQuery({
+    queryKey: ["questions", status],
+    queryFn: () => api<PendingQuestionDto[]>(`/api/questions?status=${status}`),
+  });
+
+export const useOpenQuestionCount = () =>
+  useQuery({ queryKey: ["questions", "count"], queryFn: () => api<{ open: number }>("/api/questions/count") });
+
+export function useQuestionMutations() {
+  const client = useQueryClient();
+  const onSuccess = () => {
+    void client.invalidateQueries({ queryKey: ["questions"] });
+    void client.invalidateQueries({ queryKey: ["jobs"] });
+    void client.invalidateQueries({ queryKey: ["answers"] });
+  };
+  return {
+    answer: useMutation({
+      mutationFn: ({ id, answer, scope }: { id: string; answer: unknown; scope: "global" | "company" }) =>
+        api<{ resolved: string[]; requeuedJobIds: string[] }>(`/api/questions/${id}/answer`, {
+          method: "POST",
+          json: { answer, scope },
+        }),
+      onSuccess,
+    }),
+    dismiss: useMutation({
+      mutationFn: (id: string) => api<{ requeuedJobIds: string[] }>(`/api/questions/${id}/dismiss`, { method: "POST" }),
       onSuccess,
     }),
   };
