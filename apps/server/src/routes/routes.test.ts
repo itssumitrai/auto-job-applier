@@ -126,3 +126,17 @@ describe("document routes", () => {
     expect(res.json().error).toBe("invalid_document");
   });
 });
+
+describe("mcp setup route", () => {
+  it("returns client snippets with the token", async () => {
+    const res = await call({ url: "/api/mcp/setup" });
+    expect(res.statusCode).toBe(200);
+    const body = res.json();
+    const claudeCode = body.clients.find((c: { id: string }) => c.id === "claude-code");
+    expect(claudeCode.snippet).toContain("Authorization: Bearer t");
+  });
+
+  it("is not readable without auth", async () => {
+    expect((await app.inject({ url: "/api/mcp/setup" })).statusCode).toBe(401);
+  });
+});

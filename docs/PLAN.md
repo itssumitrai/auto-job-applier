@@ -386,7 +386,8 @@ The skill is written once, in the open `SKILL.md` format, and distributed three 
 3. **Anything else:** `plugin/skills/job-apply/SKILL.md` is plain Markdown that can be pasted into a system prompt
    or `AGENTS.md`; the web UI has a "copy instructions" button.
 
-A build step generates (2) and (3) from the single `SKILL.md` so they never drift. The skill must not rely on
+The Hub serves `SKILL.md` itself as the `job-apply-guide` prompt (no build step), and a test checks that the
+server instructions and the skill state the same core rules, so they never drift. The skill must not rely on
 client-specific features (e.g. a particular "ask user" tool) — asking the user means writing a question in chat.
 
 Contents:

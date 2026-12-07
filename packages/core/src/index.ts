@@ -3,7 +3,14 @@ export { type Db, openDb } from "./db/client.ts";
 export * as tables from "./db/schema.ts";
 export { type ChangeEvent, EventBus } from "./events.ts";
 export * from "./schemas/index.ts";
-export type { Answer, AnswerListQuery, AnswerSaveResult, AnswersService } from "./services/answers.ts";
+export type {
+  Answer,
+  AnswerListQuery,
+  AnswerMatch,
+  AnswerSaveResult,
+  AnswerSearchOptions,
+  AnswersService,
+} from "./services/answers.ts";
 export type { ChangeLogEntry, ChangeLogQuery, ChangeLogService } from "./services/change-log.ts";
 export type { WriteContext } from "./services/context.ts";
 export {
@@ -21,4 +28,4 @@ export type {
 } from "./services/llm-connections.ts";
 export type { ProfileService, ProfileState, ProfileUpdateResult } from "./services/profile.ts";
 export type { SettingsKey, SettingsService, SettingsValue } from "./services/settings.ts";
-export { normalizeCompany, normalizeQuestion } from "./text.ts";
+export { normalizeCompany, normalizeQuestion, questionSimilarity, questionTokens } from "./text.ts";

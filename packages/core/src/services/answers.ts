@@ -7,7 +7,7 @@ import {
   answerInputSchema,
   answerPatchSchema,
 } from "../schemas/answers.ts";
-import { normalizeCompany, normalizeQuestion } from "../text.ts";
+import { normalizeCompany, normalizeQuestion, questionSimilarity } from "../text.ts";
 import type { ChangeLogService } from "./change-log.ts";
 import type { ServiceDeps, WriteContext } from "./context.ts";
 import { NotFoundError } from "./items.ts";
@@ -20,6 +20,20 @@ export interface AnswerListQuery {
   scope?: AnswerScope;
   company?: string;
   limit?: number;
+}
+
+export interface AnswerMatch {
+  answer: Answer;
+  /** 1 for exact matches; content-word similarity otherwise. */
+  score: number;
+  match: "exact" | "similar";
+}
+
+export interface AnswerSearchOptions {
+  company?: string;
+  limit?: number;
+  /** Minimum similarity for non-exact matches. */
+  minScore?: number;
 }
 
 export interface AnswerSaveResult {
@@ -74,6 +88,38 @@ export function createAnswersService({ db, bus }: ServiceDeps, changeLog: Change
         .where(and(eq(answers.normalizedKey, key), scopeFilter))
         .orderBy(sql`case when ${answers.scope} = 'company' then 0 else 1 end`)
         .get();
+    },
+
+    /**
+     * Ranked candidates for a form question: the exact match first, then similarly worded questions. Company-scoped
+     * answers for other companies are never returned. The caller (LLM or form engine) decides whether a similar
+     * question really means the same thing.
+     */
+    search(question: string, { company, limit = 5, minScore = 0.4 }: AnswerSearchOptions = {}): AnswerMatch[] {
+      const companyRef = company ? normalizeCompany(company) : null;
+      const candidates = db
+        .select()
+        .from(answers)
+        .where(
+          companyRef
+            ? or(eq(answers.scope, "global"), and(eq(answers.scope, "company"), eq(answers.scopeRef, companyRef)))
+            : eq(answers.scope, "global"),
+        )
+        .all();
+      const key = normalizeQuestion(question);
+      return candidates
+        .map((answer): AnswerMatch => {
+          if (answer.normalizedKey === key) return { answer, score: 1, match: "exact" };
+          return { answer, score: questionSimilarity(question, answer.question), match: "similar" };
+        })
+        .filter((m) => m.score >= minScore)
+        .sort(
+          (a, b) =>
+            b.score - a.score ||
+            Number(b.answer.scope === "company") - Number(a.answer.scope === "company") ||
+            b.answer.useCount - a.answer.useCount,
+        )
+        .slice(0, limit);
     },
 
     findByCanonicalKey(canonicalKey: string): Answer | undefined {

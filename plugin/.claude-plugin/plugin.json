@@ -1,0 +1,8 @@
+{
+  "name": "auto-job-applier",
+  "version": "0.1.0",
+  "description": "Fill job applications from your local Auto Job Applier profile and answer bank.",
+  "author": { "name": "Sumit Rai" },
+  "license": "MIT",
+  "keywords": ["jobs", "applications", "mcp"]
+}
