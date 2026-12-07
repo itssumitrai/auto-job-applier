@@ -306,6 +306,15 @@ importers:
         specifier: ^0.31.11
         version: 0.31.11
 
+  packages/form-engine:
+    dependencies:
+      '@aja/core':
+        specifier: workspace:*
+        version: link:../core
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
+
   packages/llm:
     dependencies:
       '@ai-sdk/anthropic':
