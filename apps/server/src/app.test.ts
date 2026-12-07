@@ -1,4 +1,5 @@
 import { createTestCore } from "@aja/core/testing";
+import { MemorySecretStore } from "@aja/llm";
 import type { FastifyInstance } from "fastify";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { buildApp } from "./app.ts";
@@ -10,7 +11,7 @@ let app: FastifyInstance;
 
 beforeEach(async () => {
   core = createTestCore();
-  app = await buildApp({ core, token: TOKEN });
+  app = await buildApp({ core, token: TOKEN, secrets: new MemorySecretStore() });
   // A throwaway authenticated write route so the CSRF rule can be exercised before real routes exist.
   app.post("/api/echo", async () => ({ ok: true }));
 });

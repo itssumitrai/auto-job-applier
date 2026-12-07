@@ -13,6 +13,12 @@ export {
   type StoredDocument,
 } from "./services/documents.ts";
 export { type Item, type ItemsService, NotFoundError } from "./services/items.ts";
+export type {
+  LlmConnection,
+  LlmConnectionsService,
+  LlmTestOutcome,
+  NewLlmConnection,
+} from "./services/llm-connections.ts";
 export type { ProfileService, ProfileState, ProfileUpdateResult } from "./services/profile.ts";
 export type { SettingsKey, SettingsService, SettingsValue } from "./services/settings.ts";
 export { normalizeCompany, normalizeQuestion } from "./text.ts";

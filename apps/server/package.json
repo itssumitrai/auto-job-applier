@@ -14,6 +14,8 @@
   },
   "dependencies": {
     "@aja/core": "workspace:*",
+    "@aja/llm": "workspace:*",
+    "@aja/resume-parser": "workspace:*",
     "@fastify/multipart": "^10.1.9",
     "fastify": "^5.12.8",
     "zod": "^4.6.7"

@@ -1,21 +1,26 @@
 import type { Core } from "@aja/core";
+import type { SecretStore } from "@aja/llm";
 import Fastify, { type FastifyInstance } from "fastify";
+import { createLlmRuntime } from "./llm.ts";
 import { registerAuth } from "./plugins/auth.ts";
 import { registerAnswerRoutes } from "./routes/answers.ts";
 import { registerDocumentRoutes } from "./routes/documents.ts";
 import { registerErrorHandler } from "./routes/errors.ts";
 import { registerEventRoutes } from "./routes/events.ts";
 import { registerHealthRoutes } from "./routes/health.ts";
+import { registerLlmRoutes } from "./routes/llm.ts";
 import { registerProfileRoutes } from "./routes/profile.ts";
+import { registerResumeRoutes } from "./routes/resume.ts";
 import { registerSettingsRoutes } from "./routes/settings.ts";
 
 export interface AppOptions {
   core: Core;
   token: string;
+  secrets: SecretStore;
   logger?: boolean;
 }
 
-export async function buildApp({ core, token, logger = false }: AppOptions): Promise<FastifyInstance> {
+export async function buildApp({ core, token, secrets, logger = false }: AppOptions): Promise<FastifyInstance> {
   const app = Fastify({ logger });
   registerErrorHandler(app);
   registerAuth(app, token);
@@ -25,5 +30,8 @@ export async function buildApp({ core, token, logger = false }: AppOptions): Pro
   registerAnswerRoutes(app, core);
   registerSettingsRoutes(app, core);
   await registerDocumentRoutes(app, core);
+  const llm = createLlmRuntime(core, secrets);
+  registerLlmRoutes(app, core, secrets, llm);
+  registerResumeRoutes(app, core, llm);
   return app;
 }

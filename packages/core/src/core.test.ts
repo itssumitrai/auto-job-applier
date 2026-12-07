@@ -54,6 +54,12 @@ describe("profile", () => {
     expect(core.profile.get().phone).toBe("000");
   });
 
+  it("leaves omitted fields untouched", () => {
+    core.profile.update({ firstName: "Ada", lastName: "Lovelace" }, { source: "web" });
+    core.profile.update({ firstName: "Augusta" }, { source: "web" });
+    expect(core.profile.get()).toMatchObject({ firstName: "Augusta", lastName: "Lovelace" });
+  });
+
   it("rejects invalid values", () => {
     expect(() => core.profile.update({ email: "not-an-email" }, { source: "web" })).toThrow();
   });
