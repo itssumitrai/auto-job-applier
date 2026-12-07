@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Auto Job Applier</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <h1>Auto Job Applier</h1>
+    <p id="status" role="status">Checking…</p>
+    <form id="pair" hidden>
+      <label for="code">Pairing code from Settings → Browser extension</label>
+      <input id="code" inputmode="numeric" autocomplete="one-time-code" pattern="\d{6}" maxlength="6" required />
+      <details>
+        <summary>Advanced</summary>
+        <label for="hub">Hub address</label>
+        <input id="hub" type="text" />
+      </details>
+      <button type="submit">Pair</button>
+    </form>
+    <div id="paired" hidden>
+      <button id="reconnect" type="button">Reconnect</button>
+      <button id="unpair" type="button">Unpair</button>
+    </div>
+    <p id="error" role="alert"></p>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>
