@@ -50,6 +50,16 @@ const CHOICE_TYPES = new Set(["select", "combobox", "radio", "checkbox_group"]);
 export function toFieldValue(raw: RawValue, field: FormField): { value: FieldValue } | { reason: string } {
   if (raw.kind === "file") return field.type === "file" ? { value: null } : { reason: "Not a file field" };
 
+  // Custom dropdowns often render their options only when opened. Type the wanted text; the extension picks the
+  // option containing it, and reports the options it saw if none matches.
+  if (field.type === "combobox" && field.options.length === 0) {
+    if (raw.kind === "decline") return { value: "Decline" };
+    if (raw.kind === "boolean") return { value: raw.value ? "Yes" : "No" };
+    if (raw.kind === "list")
+      return raw.value.length === 1 ? { value: raw.value[0] ?? null } : { reason: "Several values for one dropdown" };
+    return { value: raw.value };
+  }
+
   if (CHOICE_TYPES.has(field.type)) {
     const options = field.options;
     if (raw.kind === "decline") {

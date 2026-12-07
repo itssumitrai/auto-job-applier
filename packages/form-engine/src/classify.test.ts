@@ -39,6 +39,14 @@ const corpus: [string, CanonicalKey | null, Partial<FormField>?][] = [
   ["Discipline", "field_of_study"],
   ["What are your salary expectations?", "salary_expectation"],
   ["Desired compensation", "salary_expectation"],
+  ["Salary", "salary_expectation"],
+  [
+    "The national pay range for this role is $116,900.00 - $137,500.00 base. Are you comfortable with this range?",
+    null,
+  ],
+  ["I identify my gender as:", "eeo_gender"],
+  ["I identify as transgender:", "eeo_transgender"],
+  ["I identify my sexual orientation as:", "eeo_sexual_orientation"],
   ["What is your notice period?", "notice_period"],
   ["When can you start?", "start_date"],
   ["Are you willing to relocate?", "willing_to_relocate"],
@@ -80,6 +88,7 @@ describe("classifyField signals", () => {
     expect(classifyField(field("Resume/CV", { type: "file" }))?.key).toBe("resume");
     expect(classifyField(field("Cover Letter", { type: "file" }))?.key).toBe("cover_letter");
     expect(classifyField(field("Resume/CV", { type: "textarea" }))).toBeNull();
+    expect(classifyField(field("Autofill from resume", { type: "file" }))).toBeNull();
   });
 
   it("extracts the country from authorization questions", () => {

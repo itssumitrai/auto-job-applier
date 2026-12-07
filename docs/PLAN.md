@@ -290,11 +290,15 @@ submit without the user's click.
   (`Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set`) then dispatch `input`/`change`/`blur`;
   custom comboboxes (react-select, Workday dropdowns) are driven by click → type → choose option, implemented per
   widget in `ats-adapters`. File inputs via `DataTransfer`. Small human-like delays between actions.
-- **Side panel:** connection status, current job, live log of actions, "Pause / Resume / Take over", submit confirm.
+- **Confirm bar (built):** the submit review is an in-page bar in a _closed_ shadow root that only accepts trusted
+  clicks; page scripts can't reach it and the safe button has focus. The extension presses the site's submit button
+  only after that click. Popup: pairing and connection status.
+- **Side panel (later):** current job, live log of actions, "Pause / Resume / Take over".
 - **Blocker detection:** CAPTCHA iframes (reCAPTCHA/hCaptcha/Turnstile), login pages, "account required" pages →
   report as blockers; the run pauses and the user is notified. The extension never attempts to solve them.
-- **Permissions:** `tabs`, `scripting`, `storage`, `sidePanel`, `alarms`; host permissions requested at runtime
-  per ATS domain (optional_host_permissions) rather than `<all_urls>` up front.
+- **Permissions (built):** `tabs`, `scripting`, `storage`, `alarms` and `<all_urls>` host access, because applications
+  live on arbitrary company domains. The content script is registered at runtime and injected only into tabs the Hub
+  drives; nothing runs on pages the user browses. Revisit `optional_host_permissions` for a Web Store listing.
 
 ### 5.7 ATS adapters (`packages/ats-adapters`)
 
@@ -302,6 +306,18 @@ One module per ATS: URL/DOM detection, field selector overrides, custom widget d
 (where the Next button is, how errors render), and the success-page signature. Order of implementation by
 coverage/difficulty: **Greenhouse → Lever → Ashby → SmartRecruiters → Workday → iCIMS → LinkedIn Easy Apply**.
 A generic adapter handles unknown sites using the form engine alone.
+
+**Status:** so far the generic engine covers Greenhouse (job-boards), Lever and Ashby, verified against captured
+real pages in `fixtures/forms/`. Their quirks turned out to be widget patterns rather than per-site rules:
+
+- upload labels sit on the surrounding group, not on the "Attach" button;
+- group questions are found from the options' common ancestor;
+- checkboxes are named after their option;
+- Yes/No answers are button pairs;
+- dropdowns only show their options once opened.
+
+These live in the extension's snapshot and fill code. `packages/ats-adapters` gets created when a site needs truly
+site-specific behaviour (Workday is the expected first).
 
 ### 5.8 Scanner (`packages/scanner`)
 

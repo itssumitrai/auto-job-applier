@@ -7,7 +7,7 @@
   },
   "files": {
     "ignoreUnknown": true,
-    "includes": ["**", "!**/drizzle/meta"]
+    "includes": ["**", "!**/drizzle/meta", "!fixtures/forms/*-{job-board,apply,application}.html"]
   },
   "formatter": {
     "enabled": true,

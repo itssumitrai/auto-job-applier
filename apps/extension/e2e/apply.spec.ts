@@ -64,6 +64,13 @@ test("fills a Greenhouse-style form from the profile, then waits for the user's 
   const why = plan.unresolved.find((u) => u.label.startsWith("Why do you want"));
   const privacy = plan.unresolved.find((u) => u.label.includes("privacy policy"));
   expect(why && privacy).toBeTruthy();
+  // The LLM asked the user and saved the answer for next time.
+  await h.call("answers_save", {
+    question: why?.label,
+    answer: "I love engines.",
+    scope: "company",
+    company: "Acme",
+  });
   await h.call("form_fill", {
     tabId,
     fills: [
@@ -93,6 +100,16 @@ test("fills a Greenhouse-style form from the profile, then waits for the user's 
   await page.keyboard.press("Enter");
   expect(await second).toEqual({ decision: "submitted", note: null });
   expect(await page.evaluate(() => document.body.dataset.submitted)).toBe("yes");
+
+  // Applying again: the saved answer is used, so the question isn't asked again.
+  const again = await openForm();
+  const rerun = await h.call<{ filled: { label: string; source: string }[]; unresolved: { label: string }[] }>(
+    "form_autofill",
+    { tabId: again.tabId, company: "Acme" },
+  );
+  expect(rerun.filled.find((f) => f.label.startsWith("Why do you want"))?.source).toBe("answer");
+  expect(rerun.unresolved.map((u) => u.label)).toEqual(["I agree to the privacy policy"]);
+  await expect(again.page.locator("#why")).toHaveValue("I love engines.");
 });
 
 test("dry run never submits, even when the user confirms", async () => {
