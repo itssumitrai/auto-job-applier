@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { nullableString, partialDateSchema } from "./common.ts";
+import { nullableString, partialDateSchema, patchSchemaOf } from "./common.ts";
 
 export const workAuthorizationSchema = z.object({
   /** Country name or ISO 3166 code, as the user entered it. */
@@ -57,7 +57,7 @@ export type Profile = z.infer<typeof profileSchema>;
 export type ProfileField = keyof Profile;
 
 /** Top-level fields are replaced wholesale; nested objects are not deep-merged. */
-export const profilePatchSchema = profileSchema.partial();
-export type ProfilePatch = z.infer<typeof profilePatchSchema>;
+export const profilePatchSchema = patchSchemaOf(profileSchema);
+export type ProfilePatch = Partial<Profile>;
 
 export const emptyProfile = (): Profile => profileSchema.parse({});

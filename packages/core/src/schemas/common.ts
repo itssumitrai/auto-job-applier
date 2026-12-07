@@ -10,3 +10,17 @@ export const partialDateSchema = z.string().regex(/^\d{4}(-(0[1-9]|1[0-2])(-(0[1
 });
 
 export const nullableString = z.string().trim().nullable().default(null);
+
+/**
+ * Patch schema for an object schema. Zod 4 applies `.default()` even inside `.partial()`, which would turn a partial
+ * update into a reset of every omitted field; this strips top-level defaults so absent keys stay absent.
+ */
+export function patchSchemaOf<T extends z.ZodObject>(schema: T): z.ZodType<Partial<z.infer<T>>> {
+  const shape = Object.fromEntries(
+    Object.entries(schema.shape).map(([key, field]) => {
+      const inner = field instanceof z.ZodDefault ? (field.unwrap() as z.ZodType) : (field as z.ZodType);
+      return [key, inner.optional()];
+    }),
+  );
+  return z.object(shape) as unknown as z.ZodType<Partial<z.infer<T>>>;
+}

@@ -1,4 +1,5 @@
 import { createTestCore } from "@aja/core/testing";
+import { MemorySecretStore } from "@aja/llm";
 import type { FastifyInstance, InjectOptions } from "fastify";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { buildApp } from "../app.ts";
@@ -12,7 +13,7 @@ const call = (opts: InjectOptions) =>
 
 beforeEach(async () => {
   core = createTestCore();
-  app = await buildApp({ core, token: TOKEN });
+  app = await buildApp({ core, token: TOKEN, secrets: new MemorySecretStore() });
 });
 
 afterEach(async () => {
@@ -76,6 +77,10 @@ describe("settings routes", () => {
     const res = await call({ method: "PUT", url: "/api/preferences", payload: { locations: ["Berlin"] } });
     expect(res.json()).toMatchObject({ locations: ["Berlin"], dailyApplicationCap: 25 });
     expect((await call({ url: "/api/change-log?entity=preferences" })).json()).toHaveLength(1);
+
+    await call({ method: "PUT", url: "/api/preferences", payload: { dailyApplicationCap: 5 } });
+    const after = await call({ method: "PUT", url: "/api/preferences", payload: { minSalary: 100000 } });
+    expect(after.json()).toMatchObject({ locations: ["Berlin"], dailyApplicationCap: 5, minSalary: 100000 });
   });
 
   it("does not expose a way to disable submit confirmation", async () => {
