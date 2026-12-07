@@ -17,7 +17,6 @@ const hub = `http://127.0.0.1:${process.env.AJA_PORT ?? DEFAULT_PORT}`;
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   server: {
-    port: 5173,
     host: "127.0.0.1",
     proxy: {
       "/api": {
