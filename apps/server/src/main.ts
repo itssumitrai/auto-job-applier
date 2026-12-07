@@ -2,6 +2,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createCore } from "@aja/core";
 import { createSecretStore } from "@aja/llm";
+import { createScanScheduler } from "@aja/scanner";
 import { buildApp } from "./app.ts";
 import { HOST, loadConfig } from "./config.ts";
 
@@ -22,7 +23,10 @@ const app = await buildApp({
   logger: true,
 });
 
+const scanner = createScanScheduler(core, { fetch: globalThis.fetch, onError: (e) => app.log.error(e, "scan failed") });
+
 const shutdown = async () => {
+  scanner.stop();
   await app.close();
   core.close();
   process.exit(0);
@@ -31,6 +35,7 @@ process.on("SIGINT", shutdown);
 process.on("SIGTERM", shutdown);
 
 await app.listen({ host: HOST, port: config.port });
+scanner.start();
 app.log.info(`Hub data dir: ${config.dataDir}`);
 app.log.info(`Open http://${HOST}:${config.port}`);
 if (secrets.kind === "file") app.log.warn("OS keychain unavailable; API keys are stored in secrets.json (mode 600)");

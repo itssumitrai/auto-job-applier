@@ -10,6 +10,7 @@ import { registerDocumentTools } from "./tools-documents.ts";
 import { registerJobTools } from "./tools-jobs.ts";
 import { readProfile, registerProfileTools } from "./tools-profile.ts";
 import { registerQueueTools } from "./tools-queue.ts";
+import { registerScanTools } from "./tools-scan.ts";
 
 function skillText(ctx: McpContext): string {
   if (ctx.skillPath && existsSync(ctx.skillPath)) {
@@ -32,6 +33,7 @@ export function createMcpServer(ctx: McpContext): McpServer {
   registerBrowserTools(server, ctx);
   registerJobTools(server, ctx);
   registerQueueTools(server, ctx);
+  registerScanTools(server, ctx);
 
   server.registerResource(
     "profile",

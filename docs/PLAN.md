@@ -323,8 +323,8 @@ site-specific behaviour (Workday is the expected first).
 
 **Connectors**
 
-Every source implements one `JobSourceConnector` interface (`validateConfig`, `fetch(since) → RawJob[]`,
-`normalize`), registered by type, so new boards are additive. v1 connectors:
+Every source implements one `JobSourceConnector` interface (`list(board, fetch) → BoardJob[]`, already normalized),
+registered by type in `connectors`, so new boards are additive. v1 connectors:
 
 | Source                     | Method                                                                        |
 | -------------------------- | ----------------------------------------------------------------------------- |
@@ -333,6 +333,12 @@ Every source implements one `JobSourceConnector` interface (`validateConfig`, `f
 | Greenhouse / Lever / Ashby | Public job-board JSON APIs per company (user maintains a company watchlist)   |
 | Manual links               | Single or bulk links added in the web UI (see 5.8.1), via the LLM, or from    |
 |                            | the extension's "Add this page" button                                        |
+
+**As built (Phase 4):** Greenhouse/Lever/Ashby board scans run in the Hub on a 15-minute tick; each source has its own
+interval (default 12 h). A scan skips known postings, scores the rest with `scoreJob` (rules: title, keywords,
+location/remote, seniority; exclusions rule a job out), keeps scores ≥ 40 as `discovered`, and queues ≥ 70 up to the
+daily cap. Without preferences everything is kept for review and nothing is queued. Sources are managed on the
+**Sources** page (paste a board or posting link) or with `scan_source_add`.
 
 Deferred (D4): Workday tenants, HN "Who is hiring", RSS, Indeed, Wellfound, Dice, regional boards.
 

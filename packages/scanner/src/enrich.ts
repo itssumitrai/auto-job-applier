@@ -32,7 +32,7 @@ const empty: JobDetails = {
   applyUrl: null,
 };
 
-async function get(fetch: Fetch, url: string, accept: string): Promise<Response> {
+export async function get(fetch: Fetch, url: string, accept: string): Promise<Response> {
   return fetch(url, {
     headers: { accept, "user-agent": "auto-job-applier (personal job application assistant)" },
     redirect: "follow",
@@ -47,6 +47,44 @@ function salary(min: unknown, max: unknown, currency: unknown, interval: unknown
   if (typeof min !== "number" && typeof max !== "number") return null;
   const range = [min, max].filter((n): n is number => typeof n === "number").join("–");
   return [range, str(currency), str(interval)?.replace(/-/g, " ")].filter(Boolean).join(" ");
+}
+
+/** Job objects from the public APIs (same shape in single-job and whole-board responses). */
+export function greenhouseDetails(j: Record<string, unknown>, board: string): JobDetails {
+  return {
+    ...empty,
+    title: str(j.title),
+    company: str(j.company_name) ?? board,
+    location: str((j.location as { name?: unknown } | undefined)?.name),
+    description: clip(typeof j.content === "string" ? htmlToText(decodeEntities(j.content)) : null),
+    applyUrl: str(j.absolute_url),
+  };
+}
+
+export function leverDetails(j: Record<string, unknown>, board: string): JobDetails {
+  const categories = (j.categories ?? {}) as Record<string, unknown>;
+  const range = (j.salaryRange ?? {}) as Record<string, unknown>;
+  return {
+    title: str(j.text),
+    company: board,
+    location: str(categories.location),
+    remote: j.workplaceType === "remote" ? true : j.workplaceType ? false : null,
+    salaryText: salary(range.min, range.max, range.currency, range.interval),
+    description: clip(str(j.descriptionPlain)),
+    applyUrl: str(j.applyUrl) ?? str(j.hostedUrl),
+  };
+}
+
+export function ashbyDetails(j: Record<string, unknown>, board: string): JobDetails {
+  return {
+    ...empty,
+    title: str(j.title),
+    company: board,
+    location: str(j.location),
+    remote: typeof j.isRemote === "boolean" ? j.isRemote : null,
+    description: clip(str(j.descriptionPlain)),
+    applyUrl: str(j.applyUrl),
+  };
 }
 
 /** Public job-board APIs: sanctioned, fast and structured, so preferred over fetching pages. */
@@ -64,38 +102,13 @@ async function fromAts(
     );
     if (res.status === 404) return { status: "closed", reason: "The posting is no longer on the board" };
     if (!res.ok) return { status: "invalid", reason: `Greenhouse answered ${res.status}` };
-    const j = (await res.json()) as Record<string, unknown>;
-    return {
-      status: "ok",
-      details: {
-        ...empty,
-        title: str(j.title),
-        company: str(j.company_name) ?? board,
-        location: str((j.location as { name?: unknown } | undefined)?.name),
-        description: clip(typeof j.content === "string" ? htmlToText(decodeEntities(j.content)) : null),
-        applyUrl: str(j.absolute_url),
-      },
-    };
+    return { status: "ok", details: greenhouseDetails((await res.json()) as Record<string, unknown>, board) };
   }
   if (ats === "lever") {
     const res = await get(fetch, `https://api.lever.co/v0/postings/${board}/${jobId}`, "application/json");
     if (res.status === 404) return { status: "closed", reason: "The posting is no longer on the board" };
     if (!res.ok) return { status: "invalid", reason: `Lever answered ${res.status}` };
-    const j = (await res.json()) as Record<string, unknown>;
-    const categories = (j.categories ?? {}) as Record<string, unknown>;
-    const range = (j.salaryRange ?? {}) as Record<string, unknown>;
-    return {
-      status: "ok",
-      details: {
-        title: str(j.text),
-        company: board,
-        location: str(categories.location),
-        remote: j.workplaceType === "remote" ? true : j.workplaceType ? false : null,
-        salaryText: salary(range.min, range.max, range.currency, range.interval),
-        description: clip(str(j.descriptionPlain)),
-        applyUrl: str(j.applyUrl) ?? str(j.hostedUrl),
-      },
-    };
+    return { status: "ok", details: leverDetails((await res.json()) as Record<string, unknown>, board) };
   }
   const res = await get(fetch, `https://api.ashbyhq.com/posting-api/job-board/${board}`, "application/json");
   if (res.status === 404) return { status: "invalid", reason: "Unknown Ashby job board" };
@@ -103,18 +116,7 @@ async function fromAts(
   const { jobs = [] } = (await res.json()) as { jobs?: Record<string, unknown>[] };
   const j = jobs.find((x) => String(x.id).toLowerCase() === jobId.toLowerCase());
   if (!j) return { status: "closed", reason: "The posting is no longer on the board" };
-  return {
-    status: "ok",
-    details: {
-      ...empty,
-      title: str(j.title),
-      company: board,
-      location: str(j.location),
-      remote: typeof j.isRemote === "boolean" ? j.isRemote : null,
-      description: clip(str(j.descriptionPlain)),
-      applyUrl: str(j.applyUrl),
-    },
-  };
+  return { status: "ok", details: ashbyDetails(j, board) };
 }
 
 /** schema.org JobPosting objects in the page's JSON-LD (possibly nested in @graph or arrays). */

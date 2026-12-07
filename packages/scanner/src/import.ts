@@ -59,7 +59,7 @@ export function startImport(core: Core, input: ImportInput, deps: ImportDeps, ct
         canonicalUrl: link.url,
         ats,
         outcome: "job_board",
-        reason: `The whole ${link.kind.ats} board for "${link.kind.board}"; add it as a scan source instead`,
+        reason: `The whole ${link.kind.ats} board for "${link.kind.board}"; add it as a scan source on the Sources page instead`,
       });
       return;
     }

@@ -92,6 +92,11 @@ export function JobsPage() {
                     <span className="font-medium">{job.title ?? "Untitled job"}</span>
                     <Badge tone={STATUS_TONE[job.status]}>{job.status.replace("_", " ")}</Badge>
                     {job.priority > 0 && <Badge tone="warning">priority</Badge>}
+                    {job.score !== null && (
+                      <span title={job.scoreReasons?.join("\n")}>
+                        <Badge tone={job.score >= 70 ? "success" : "neutral"}>match {Math.round(job.score)}</Badge>
+                      </span>
+                    )}
                   </div>
                   <p className="text-sm text-muted">
                     {[job.company, job.location, job.ats].filter(Boolean).join(" · ") || "Details not read yet"}

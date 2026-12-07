@@ -29,6 +29,13 @@
       "when": 1796613126123,
       "tag": "0003_import_batch_items",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1796613988925,
+      "tag": "0004_scan_sources",
+      "breakpoints": true
     }
   ]
 }

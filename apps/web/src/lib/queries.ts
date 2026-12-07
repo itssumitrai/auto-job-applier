@@ -16,6 +16,7 @@ import type {
   PendingQuestionDto,
   ProfileStateDto,
   ProviderInfo,
+  ScanSourceDto,
 } from "./types.ts";
 
 export const keys = {
@@ -44,6 +45,7 @@ export function invalidateForEntity(client: QueryClient, entity: string): void {
     job: ["jobs"],
     application: ["jobs"],
     import_batch: ["imports"],
+    scan_source: ["scan-sources"],
     pending_question: ["questions"],
   };
   const key = map[entity] ?? ["items", entity];
@@ -324,6 +326,38 @@ export function useQuestionMutations() {
     }),
     dismiss: useMutation({
       mutationFn: (id: string) => api<{ requeuedJobIds: string[] }>(`/api/questions/${id}/dismiss`, { method: "POST" }),
+      onSuccess,
+    }),
+  };
+}
+
+// Job boards to scan
+
+export const useScanSources = () =>
+  useQuery({ queryKey: ["scan-sources"], queryFn: () => api<ScanSourceDto[]>("/api/scan-sources") });
+
+export function useScanSourceMutations() {
+  const client = useQueryClient();
+  const onSuccess = () => {
+    void client.invalidateQueries({ queryKey: ["scan-sources"] });
+    void client.invalidateQueries({ queryKey: ["jobs"] });
+  };
+  return {
+    add: useMutation({
+      mutationFn: (url: string) => api<ScanSourceDto>("/api/scan-sources", { method: "POST", json: { url } }),
+      onSuccess,
+    }),
+    update: useMutation({
+      mutationFn: ({ id, ...patch }: { id: string; enabled?: boolean; intervalHours?: number }) =>
+        api<ScanSourceDto>(`/api/scan-sources/${id}`, { method: "PATCH", json: patch }),
+      onSuccess,
+    }),
+    run: useMutation({
+      mutationFn: (id: string) => api(`/api/scan-sources/${id}/run`, { method: "POST" }),
+      onSuccess,
+    }),
+    remove: useMutation({
+      mutationFn: (id: string) => api(`/api/scan-sources/${id}`, { method: "DELETE" }),
       onSuccess,
     }),
   };
