@@ -1,11 +1,14 @@
 {
   "name": "auto-job-applier",
-  "owner": { "name": "Sumit Rai" },
+  "owner": {
+    "name": "Sumit Rai"
+  },
+  "description": "Skills for applying to jobs from a local profile with Claude Code and Claude in Chrome.",
   "plugins": [
     {
       "name": "auto-job-applier",
       "source": "./plugin",
-      "description": "Fill job applications from your local Auto Job Applier profile and answer bank."
+      "description": "Import your resume into a local profile and apply to jobs in your own Chrome, with every submit confirmed by you."
     }
   ]
 }

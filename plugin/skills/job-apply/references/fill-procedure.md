@@ -1,0 +1,97 @@
+# Filling one job application
+
+Used by the `job-apply` skill directly (**interactive mode**) and by its subagents (**batch mode**).
+
+- **Interactive mode:** ask the user about unknown fields as you go (batched per page), save answers to
+  `~/.job-apply/answers.md` (back it up to `history/` first), fill, continue.
+- **Batch mode:** never ask the user and never write files. Fill what's known, collect what isn't, return the report.
+
+In both modes: **never click the final Submit / Send application button.** "Next", "Continue", "Save and continue"
+and "Add another" are fine.
+
+## 1. Load the data
+
+Read `~/.job-apply/profile.md` and `~/.job-apply/answers.md` now (not from memory of an earlier read). Note the
+default resume path under `## Documents` (relative to `~/.job-apply/`; expand to an absolute path for uploads).
+
+## 2. Open the application
+
+1. If the Claude in Chrome tools aren't loaded, load them with one `ToolSearch` call:
+   `select:mcp__claude-in-chrome__tabs_context_mcp,mcp__claude-in-chrome__tabs_create_mcp,mcp__claude-in-chrome__navigate,mcp__claude-in-chrome__read_page,mcp__claude-in-chrome__find,mcp__claude-in-chrome__form_input,mcp__claude-in-chrome__file_upload,mcp__claude-in-chrome__computer,mcp__claude-in-chrome__get_page_text`.
+2. Create a new tab (`tabs_create_mcp`) and `navigate` to the URL. Remember the tab id; use only that tab.
+3. Read the page (`get_page_text`) for the company, role, location and description — you'll need them for
+   company-scoped answers and the report.
+4. If it's a posting rather than the form, click its "Apply" / "Apply for this job" button. If that opens a new tab or
+   another site, follow it. If the posting is closed, stop: status `failed`, note "posting closed".
+5. Blockers: CAPTCHA, "verify you are human", a login or account-creation wall, or an email-verification step.
+   Don't try to get past them. Interactive: tell the user what to do in the browser and wait. Batch: stop with status
+   `blocked` and the reason.
+
+## 3. Map every field
+
+Use `read_page` (filter interactive) or `find` to list the fields on the current page: label, type, required,
+options, current value. Ignore fields the site already filled correctly.
+
+For each field decide the value, in this order:
+
+1. **Profile.** Name, email, phone, location parts, links, work authorization, sponsorship, salary, notice, start
+   date, relocation, work arrangement, education, current employer/title (most recent role with `End: Present`),
+   years of experience (sum of roles, overlaps counted once — round down), skills.
+2. **Saved answer** in `answers.md` that asks the same thing (by meaning). Company-scoped answers only for that
+   company.
+3. **Unknown.** Collect it: label, type, options, required. Optional fields that nothing covers may be left empty —
+   don't ask about them unless they look important (e.g. cover letter when the posting emphasizes it).
+
+Matching options:
+
+- Pick the option whose meaning matches the value: "Yes, I am authorized to work in the US" ↔ authorized = United
+  States. Check the "No" reading first: "No, I am not authorized" contains "authorized".
+- Countries/states by name or common alias (US, USA, United States of America).
+- If no option clearly matches, treat it as unknown. Never pick the "closest" option for a fact.
+- EEO questions: per the profile's EEO section; otherwise the "decline / prefer not to say" option.
+
+## 4. Fill
+
+- Text, email, phone, textarea, native select, checkbox, radio: `form_input` with the element ref.
+- **Resume / CV upload:** `file_upload` with the absolute resume path. Prefer a "Attach / Upload file" control over
+  "paste resume text". If the site parses the resume and pre-fills fields, re-check those fields afterwards.
+- **Custom dropdowns / comboboxes** (React-Select, Greenhouse location autocomplete, Ashby/Lever selects): click the
+  control with `computer`, type a few characters, wait for the list, click the matching option. Then read the field
+  back to confirm the value stuck.
+- **Yes/No as two buttons** (Ashby and other React forms): click the button; confirm it shows selected.
+- **Dates:** follow the field's placeholder format (MM/DD/YYYY, month + year selects, …).
+- Phone fields with a separate country-code select: set the country first, then the national number.
+- After filling a page, read it back: required fields empty? validation errors shown? Fix them.
+
+## 5. Unknown fields
+
+- **Interactive:** ask the user about all of this page's unknowns in one go (`AskUserQuestion` with the field's
+  options when it has them; free text otherwise). For "why this company / role" or cover letters, offer to draft one
+  from `profile.md` + the job description; show the draft and use it only once approved. Save each answer to
+  `answers.md` (`global` for facts true everywhere, `company: <Name>` for employer-specific ones), then fill.
+- **Batch:** leave them empty, record them for the report, and continue to fill everything else on the page and on
+  later pages if the form lets you move on. If a required unknown blocks "Next", stop there.
+
+## 6. Multi-page forms
+
+Click "Next" / "Continue" and repeat steps 3–5 for each page until the page with the final submit button (or a
+review page) is reached, everything known is filled and there are no validation errors. Do not click submit.
+
+## 7. Report (batch mode — your final message)
+
+```
+JOB: <Company> — <Role>
+URL: <application URL>
+TAB: <tab id>
+STATUS: ready | needs_answers | blocked | failed
+BLOCKER: <what the user must do, or —>
+FILLED:
+- <field label>: <value> (source: profile | answers | site)
+- Resume: <file name>
+UNKNOWN:
+- <field label> | <type> | required: yes/no | options: <a / b / c or —> | page: <n>
+NOTES: <anything odd: site pre-filled values you changed, fields you couldn't set, drafted text needed>
+```
+
+When the main agent sends you answers, fill them in the same tab, continue through the remaining pages, and return
+an updated report.
