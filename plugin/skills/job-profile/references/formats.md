@@ -1,0 +1,173 @@
+# File formats in `~/.job-apply/`
+
+Plain Markdown so the user can read and edit it. Keep headings and field names exactly as below; both skills rely on
+them. Empty values are written as `—`.
+
+## `profile.md`
+
+```markdown
+# Job profile
+
+<!-- Managed by the job-profile skill. Edit freely; keep the headings and "Field: value" lines. -->
+
+## Contact
+
+- First name: Jane
+- Middle name: —
+- Last name: Doe
+- Preferred name: —
+- Email: jane@example.com
+- Phone: +1 555 010 0000
+- City: San Jose
+- State/Region: California
+- Country: United States
+- Postal code: —
+- Address: —
+- LinkedIn: https://www.linkedin.com/in/janedoe
+- GitHub: —
+- Website: —
+- Pronouns: —
+
+## Work authorization
+
+- Authorized to work in: United States
+- Needs visa sponsorship now or in future: No
+- Current visa / status: —
+- Security clearance: —
+
+## Preferences
+
+- Desired salary: —
+- Salary currency/period: USD / year
+- Notice period: 2 weeks
+- Earliest start date: —
+- Willing to relocate: No
+- Work arrangement: Remote, Hybrid
+- Willing to travel: —
+- How did you hear about us (default): —
+
+## Documents
+
+- Resume (default): documents/Resume_Jane.pdf
+- Cover letter: —
+
+## Headline
+
+Senior Software Engineer
+
+## Summary
+
+Text copied from the resume.
+
+## Experience
+
+### Senior Software Engineer — Acme Corp
+
+- Location: San Jose, CA
+- Start: 2021-03
+- End: Present
+
+- Bullet copied verbatim.
+- Another bullet.
+
+### Software Engineer — Example Inc
+
+- Location: Remote
+- Start: 2018-06
+- End: 2021-02
+
+- Bullet.
+
+## Education
+
+### B.S. Computer Science — State University
+
+- Start: 2010
+- End: 2014
+- GPA: —
+
+## Skills
+
+- Languages: TypeScript, Python, Go
+- Frameworks: React, Node.js
+- Other: Kubernetes, AWS
+
+## Projects
+
+### Project name
+
+- URL: —
+
+- Bullet.
+
+## Certifications
+
+- AWS Solutions Architect — Amazon — 2022
+
+## Languages
+
+- English — Native
+
+## Self-identification (EEO)
+
+- Share EEO answers: No  <!-- "No" means always choose "Decline to self-identify" -->
+- Gender: —
+- Race/Ethnicity: —
+- Hispanic/Latino: —
+- Veteran status: —
+- Disability status: —
+```
+
+Totals that forms ask for (years of experience, current employer, current title) are derived from Experience at
+apply time — don't store them separately.
+
+## `answers.md`
+
+One `###` block per question. `Scope` is `global` (true everywhere) or `company: <Name>` (only for that employer).
+
+```markdown
+# Saved answers
+
+<!-- Answers to application questions. Written by job-apply when the user answers something new. -->
+
+### Are you willing to work from our office 3 days a week?
+
+- Answer: Yes
+- Scope: global
+- Saved: 2026-12-08
+
+### Why do you want to work at Stripe?
+
+- Answer: I've built on Stripe's APIs for six years and …
+- Scope: company: Stripe
+- Saved: 2026-12-08
+```
+
+Match questions by meaning, not wording: "Will you now or in the future require sponsorship?" and "Do you need a
+visa to work here?" are the same question. When in doubt whether a saved answer fits, ask.
+
+## `applications.md`
+
+```markdown
+# Applications
+
+| Date       | Company | Role                    | Status    | URL                          | Notes            |
+| ---------- | ------- | ----------------------- | --------- | ---------------------------- | ---------------- |
+| 2026-12-08 | Stripe  | Staff Frontend Engineer | submitted | https://boards.greenhouse.io/… |                  |
+| 2026-12-08 | Acme    | Senior Engineer         | blocked   | https://…                    | CAPTCHA          |
+```
+
+Status is one of `submitted`, `ready` (filled, not submitted), `blocked`, `skipped`, `failed`. Update the row for a
+URL instead of adding a second one.
+
+## Common questions (ask during set up)
+
+Ask what the resume didn't answer:
+
+1. Countries you're authorized to work in; whether you need sponsorship now or in the future.
+2. Desired salary (or "prefer not to say" → leave `—`, ask per application) and currency.
+3. Notice period / earliest start date.
+4. Willing to relocate? Preferred work arrangement (remote / hybrid / on-site)?
+5. Anything missing from Contact that forms ask for (postal code, preferred name, pronouns), all optional.
+6. EEO: share answers on voluntary self-identification forms, or always decline? Only if they choose to share, ask
+   the individual questions.
