@@ -38,7 +38,8 @@ Uses the files written by the `job-profile` skill (`~/job-apply/profile.md`, `an
 5. Collect the URLs (from the message, a pasted list, or a file). Normalize them and drop duplicates. Check
    `applications.md`: for any URL already `submitted`, ask whether to apply again.
 6. **Pick the resume for each job.** Look for `~/job-apply/documents/tailored/*/tailoring.md` whose `URL:` is this
-   posting (formats.md, "Tailored resumes"). `Status: approved` → upload that PDF instead of the default resume.
+   posting (formats.md, "Tailored resumes"). `Status: approved` → upload that PDF instead of the default resume (if its `.docx` is newer than the PDF, ask
+   whether to re-make the PDF first).
    `draft` → ask whether to finish reviewing it (`resume-tailor` skill) or use the default. None → offer once, for
    all the jobs together: "Tailor your resume to these job descriptions first?" (default resume / tailor). If they
    choose to tailor, run the `resume-tailor` skill for each job (each needs their review) before filling. Never

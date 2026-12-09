@@ -32,8 +32,9 @@ Never copy the resume somewhere else to get around this.
 history/
 documents/tailored/*/resume.html
 documents/tailored/*/*.pdf
-documents/tailored/*/*.docx
 ```
+
+(The tailored `.docx` is the user's editable copy, so it isn't ignored.)
 
 Plain Markdown so the user can read and edit it. Keep headings and field names exactly as below; both skills rely on
 them. Empty values are written as `—`.
@@ -216,9 +217,10 @@ is never changed. `<slug>` is `<company>-<role>` in lowercase-kebab.
 | -------------------------------------- | ----------------------------------------------------------------- |
 | `tailoring.md`                         | Job, status and the record of how the resume was made (below)     |
 | `jd.md`                                | The job description text as read from the posting                 |
-| `resume.md`                            | Source of the tailored resume                                     |
-| `resume.html`                          | Rendered from `resume.md`                                         |
-| `<First>_<Last>_Resume_<Company>.pdf`  | The file that gets uploaded (optionally also a `.docx`)            |
+| `<First>_<Last>_Resume_<Company>.docx` | The editable draft: the user edits this in Word / Pages / Docs    |
+| `resume.md`                            | Text of the resume; read back from the `.docx` when it's ready    |
+| `resume.html`                          | Rendered from `resume.md` for the PDF                             |
+| `<First>_<Last>_Resume_<Company>.pdf`  | The file that gets uploaded; made only once the user says ready   |
 
 `jd.md`:
 
@@ -268,4 +270,5 @@ is never changed. `<slug>` is `<company>-<role>` in lowercase-kebab.
 ```
 
 `job-apply` finds the tailored resume for a job by the `URL:` line (same posting; ignore query strings and
-`/apply` suffixes when comparing) and uses it only when `Status: approved`.
+`/apply` suffixes when comparing) and uses it only when `Status: approved`. If the `.docx` is newer than the PDF, the user edited it after approval:
+ask whether to re-make the PDF (`resume-tailor`, "ready") or upload the existing PDF.

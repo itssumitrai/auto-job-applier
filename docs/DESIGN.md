@@ -72,8 +72,10 @@ for what the user has really done, put the relevant evidence first, keep the fil
   rendered PDF (what an employer's system sees) and scores it; `resume-auditor` sees only the sources and the draft
   and flags anything unsupported, overstated or changed. Screener gaps are fixed only by rewording supported facts;
   auditor findings are always fixed or taken to the user. At most two revision rounds.
-- **Rendering** is Markdown → HTML (pandoc, or written by hand) → PDF with headless Chrome, which every Claude in
-  Chrome user already has. No Python packages.
+- **Editing, then PDF.** The draft is a Word file (pandoc + a styled `resume-reference.docx`) the user edits in
+  Word, Pages or Google Docs. On "ready" it's read back to Markdown (the round trip is lossless for this structure),
+  the user's edits are re-checked (auditor findings on their own edits are warnings, not reverts), and only then is
+  the PDF made: Markdown → HTML → headless Chrome, which every Claude in Chrome user already has. No Python packages.
 - **job-apply** attaches the approved tailored PDF for a matching URL and offers to tailor when none exists.
 
 Next: have `job-apply` read the posting's description while opening the form and suggest tailoring by default when
