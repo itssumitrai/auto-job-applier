@@ -51,6 +51,12 @@ file, and keep to it: the `job-apply` skill depends on it.
    in [references/formats.md](references/formats.md)). One or two batches.
 7. **Write** `profile.md` (and an empty `answers.md` with its header) and tell the user where it is and that they
    can edit it by hand or just ask you.
+8. **Grant upload access.** Claude in Chrome only uploads files from folders this session may read, so the resume
+   upload is refused until `~/.job-apply/documents` is one of them. If the environment info doesn't already list it
+   as a working directory, ask the user to type `/add-dir ~/.job-apply/documents` at the prompt (a slash command, not
+   `! …` in the shell). For every project, they can instead add `"~/.job-apply/documents"` to
+   `permissions.additionalDirectories` in `~/.claude/settings.json` themselves. Never copy the resume somewhere else
+   to get around this.
 
 ## Re-import a newer resume
 
