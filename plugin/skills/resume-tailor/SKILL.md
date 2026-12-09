@@ -123,14 +123,26 @@ Record both final results in `tailoring.md`.
 
 ### 9. Ready: make the PDF
 
-1. **Read their file back:** `pandoc "<docx>" -f docx -t markdown-smart --wrap=none -o resume.edited.md` and diff it
-   against `resume.md`.
+1. **Find their edits.** Word saves in place, but **Pages saves a new `.pages` file** (usually in `~/Documents`, named
+   after the document title) and leaves the `.docx` untouched, and Google Docs downloads to `~/Downloads`. If the
+   `.docx` is unchanged since you made it, look for a newer `.pages` / `.docx` in those folders (`find … -mtime -2`)
+   and ask the user which one it is if there's more than one. For a `.pages` file, have Pages export it over the job
+   folder's `.docx` (leave their document open; don't close or save it):
+   `osascript -e 'tell application "Pages" to export (open POSIX file "<pages>") to POSIX file "<docx>" as Microsoft Word'`.
+   Then read it back: `pandoc "<docx>" -f docx -t markdown-smart --wrap=none -o resume.edited.md` and diff it against
+   `resume.md`.
 2. **Structure:** the result must still have `#` name, `##` sections, `###` job titles, `-` bullets. If their edits
-   lost that (a heading typed as bold text, a table, a text box), fix only the structure, not the words, and say so.
+   lost that (Pages' export turns bullets into plain paragraphs and the name into body text; a heading typed as bold
+   text, a table, a text box), fix only the structure, not the words, and say so. Count the bullets before and after.
+   Before replacing `resume.md`, copy the old one to `~/job-apply/history/`.
 3. **Their edits** (if any): list them as before → after. They're the user's own statements: add each new or changed
-   claim to "User-supplied facts" ("edited in Word"). Run both checks again on the edited text. Auditor findings on
-   the user's own edits are **warnings for the user** (e.g. a date that no longer matches the original resume, a
-   title changed): show them and let the user decide; don't silently change their words.
+   claim to "User-supplied facts" ("edited in Word"). Ask about edits that conflict with the rest of the resume or
+   the profile before checking — e.g. an end date added to the current role (then past tense for its bullets and the
+   profile's `End:`?), a date in a different format from the other roles, lowercase tool names, broken grammar —
+   offering the fix and the option to keep their text. Offer once to save new facts to `profile.md` (backup first).
+   Run both checks again on the edited text. Auditor findings on the user's own edits are **warnings for the user**
+   (e.g. a date that no longer matches the original resume): show them and let the user decide; don't silently
+   change their words.
 4. Replace `resume.md` with the edited text (delete `resume.edited.md`) and render the final PDF into the job folder
    (below). Read it back: text selectable, ≤ 2 pages, nothing cut off.
 5. Open the PDF and ask: approve / more changes / discard. On approval set `Status: approved` and
