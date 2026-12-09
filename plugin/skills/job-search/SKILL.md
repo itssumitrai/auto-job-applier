@@ -64,6 +64,11 @@ run it (it catches "Remote" or out-of-area extras). Check `unknown` lines by han
 Bay Area ones. Other areas: the user's named cities stand in for the Bay Area list; judge the printed locations
 yourself (`--include other` keeps everything).
 
+**Few or no jobs in the area, many remote** (common for remote-first companies): ask once, showing the counts and a
+few likely-fit remote titles, whether to include remote-US roles — when the profile's work arrangement allows
+Remote. Yes → rerun `filter` with `--include remote-us` (plus `unknown`), and note "remote-US included at the user's
+request" in `results.md`. No → report and stop.
+
 ### 4. Screen titles
 
 From the kept lines, drop only jobs that clearly can't fit: a different function (sales, recruiting, finance, legal,

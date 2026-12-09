@@ -74,7 +74,18 @@ Matching options:
   back to confirm the value stuck.
 - **Yes/No as two buttons** (Ashby and other React forms): click the button; confirm it shows selected.
 - **Dates:** follow the field's placeholder format (MM/DD/YYYY, month + year selects, …).
-- Phone fields with a separate country-code select: set the country first, then the national number.
+- **Workday:**
+  - Dates (month / year spinbuttons): values set by script look right but fail validation ("Invalid Date: 10/").
+    Click the **month** segment, `Backspace` twice, type `MM`; it jumps to the year — then click the **year**
+    segment, `Backspace` ×4, type `YYYY`. Read the field back ("current value is 10/2019") before moving on.
+  - "Autofill with Resume" parsing is unreliable: after it, check every work-experience and education entry against
+    `profile.md` (titles cut short, missing dates, empty or garbled role descriptions, abbreviated school names,
+    missing degree) and correct them from the profile, verbatim.
+  - "Suggested" skills come from the parser: remove any the profile doesn't list, and say so in the review.
+  - Dropdowns are buttons that open a `[role=option]` list: click the button, then the option whose text matches
+    exactly; read the button label back.
+- Phone fields with a separate country-code select: set the country first, then the national number without the
+  country code (if the site pre-fills "+1 (555) 010-0000" in the number field, replace it with "(555) 010-0000").
 - After filling a page, read it back: required fields empty? validation errors shown? Fix them.
 
 ## 5. Unknown fields
