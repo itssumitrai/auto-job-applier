@@ -18,8 +18,10 @@ into one `browser_batch` call.
 
 ## 1. Load the data
 
-Read `~/.job-apply/profile.md` and `~/.job-apply/answers.md` now (not from memory of an earlier read). Note the
-default resume path under `## Documents` (relative to `~/.job-apply/`; expand to an absolute path for uploads).
+Read `~/.job-apply/profile.md` and `~/.job-apply/answers.md` now (not from memory of an earlier read). Resume to
+upload: the path you were given (a tailored resume for this job, when there is one); otherwise the default resume
+under `## Documents` (relative to `~/.job-apply/`; expand to an absolute path for uploads). Don't pick a tailored
+resume yourself.
 
 ## 2. Open the application
 

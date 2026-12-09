@@ -171,3 +171,66 @@ Ask what the resume didn't answer:
 5. Anything missing from Contact that forms ask for (postal code, preferred name, pronouns), all optional.
 6. EEO: share answers on voluntary self-identification forms, or always decline? Only if they choose to share, ask
    the individual questions.
+
+## Tailored resumes: `documents/tailored/<slug>/`
+
+Written by the `resume-tailor` skill, one folder per job; read by `job-apply`. The original resume in `documents/`
+is never changed. `<slug>` is `<company>-<role>` in lowercase-kebab.
+
+| File                                   | Contents                                                          |
+| -------------------------------------- | ----------------------------------------------------------------- |
+| `tailoring.md`                         | Job, status and the record of how the resume was made (below)     |
+| `jd.md`                                | The job description text as read from the posting                 |
+| `resume.md`                            | Source of the tailored resume                                     |
+| `resume.html`                          | Rendered from `resume.md`                                         |
+| `<First>_<Last>_Resume_<Company>.pdf`  | The file that gets uploaded (optionally also a `.docx`)            |
+
+`jd.md`:
+
+```markdown
+# <Role> — <Company>
+
+- URL: https://…
+- Location: Sunnyvale, California, United States
+- Read: 2026-12-08
+
+<description, responsibilities, minimum and preferred qualifications, verbatim>
+```
+
+`tailoring.md`:
+
+```markdown
+# Tailored resume: <Role> — <Company>
+
+- URL: https://…
+- Status: draft          <!-- draft | approved | discarded; job-apply only uses approved -->
+- Resume: Jane_Doe_Resume_Acme.pdf
+- Based on: documents/Resume_Jane.pdf
+- Updated: 2026-12-08
+
+## User-supplied facts
+
+- 2026-12-08: Uses Claude Code daily for feature work and code review (user)
+
+## Requirements
+
+| Requirement | Must/Nice | Evidence | Where in resume |
+| ----------- | --------- | -------- | --------------- |
+
+## Claims ledger
+
+| Tailored line | Source | Change |
+| ------------- | ------ | ------ |
+
+## Changes
+
+- Summary rewritten for …
+
+## Verification
+
+- Screener: 82/100 advance — must 6/7 — gaps: GraphQL
+- Auditor: clean (48 claims)
+```
+
+`job-apply` finds the tailored resume for a job by the `URL:` line (same posting; ignore query strings and
+`/apply` suffixes when comparing) and uses it only when `Status: approved`.
