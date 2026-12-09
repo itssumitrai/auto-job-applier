@@ -55,8 +55,9 @@ to submit from one list.
 
 > Tailor my resume for https://jobs.example.com/123
 
-You get a PDF in `~/job-apply/documents/tailored/<company-role>/` with a screening score, the list of changes and
-any real gaps. Once you approve it, `job-apply` attaches it for that job. `job-apply` also offers to tailor first.
+You get a Word file in `~/job-apply/documents/tailored/<company-role>/` with a screening score, the list of changes
+and any real gaps. Edit it in Word, Pages or Google Docs, then say "ready": Claude re-checks your edits and makes the
+PDF. Once you approve it, `job-apply` attaches it for that job. `job-apply` also offers to tailor first.
 
 **Change things any time:**
 

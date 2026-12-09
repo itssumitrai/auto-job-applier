@@ -1,6 +1,6 @@
 ---
 name: resume-tailor
-description: Make a one-off copy of the user's resume tailored to a specific job description, so it passes automated (ATS / AI) screening, without inventing anything. Reads the job posting (URL or pasted text) and the user's resume and profile in ~/job-apply/, asks about any gaps, writes an ATS-safe PDF under ~/job-apply/documents/tailored/, runs an independent screening check and a fabrication audit, and asks the user to approve it. The original resume is never changed. Use when the user asks to tailor, cater, target or optimize their resume for a job, or when job-apply offers to tailor before applying.
+description: Make a one-off copy of the user's resume tailored to a specific job description, so it passes automated (ATS / AI) screening, without inventing anything. Reads the job posting (URL or pasted text) and the user's resume and profile in ~/job-apply/, asks about any gaps, writes an editable Word file under ~/job-apply/documents/tailored/ for the user to review and edit, then the final ATS-safe PDF when they say it's ready, runs an independent screening check and a fabrication audit, and asks the user to approve it. The original resume is never changed. Use when the user asks to tailor, cater, target or optimize their resume for a job, or when job-apply offers to tailor before applying.
 ---
 
 # Tailor a resume to one job
@@ -72,18 +72,18 @@ the job's exact terms wherever the evidence supports them, most relevant bullets
 this job. Fill `tailoring.md`: requirements table, claims ledger (every changed or added line → its source), and the
 changes list.
 
-### 6. Render
+### 6. Make the editable draft
 
-From the skill's directory (`<skill>` below), in `~/job-apply/documents/tailored/<slug>/`:
+The user edits a Word file; the PDF is made only when they say it's ready (step 9). From the skill's directory
+(`<skill>` below), in `~/job-apply/documents/tailored/<slug>/`:
 
-1. HTML: `pandoc resume.md -f markdown -t html5 -s -H "<skill>/references/resume-style.html" --metadata pagetitle="<Full Name> — Resume" -o resume.html`.
-   Without pandoc, write `resume.html` yourself: the same structure as plain semantic HTML (`h1`, `h2`, `h3`, `p`,
-   `ul`), with the `<style>` from `resume-style.html` in `<head>`.
-2. PDF with headless Chrome (macOS path shown; on Linux `google-chrome` or `chromium`):
-   `"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new --disable-gpu --no-pdf-header-footer --print-to-pdf="<First>_<Last>_Resume_<Company>.pdf" "file://$PWD/resume.html"`.
-   No Chrome: ask the user to print `resume.html` to PDF from a browser.
-3. Optional DOCX for sites that prefer Word: `pandoc resume.md -o "<First>_<Last>_Resume_<Company>.docx"`.
-4. Read the PDF back (Read tool): text selectable, page count (≤ 2), nothing cut off, reading order right.
+`pandoc resume.md -f markdown-smart -t docx --reference-doc="<skill>/references/resume-reference.docx" -o "<First>_<Last>_Resume_<Company>.docx"`
+
+The reference file gives the ATS-safe look (Arial, black, one column, real Heading styles). Without pandoc, tell the
+user, and have them edit `resume.md` in a text editor instead (same flow, skip the conversions).
+
+For screening, also render a **preview** PDF into a temp folder (`mktemp -d`), not the job folder, using "Render the
+PDF" below.
 
 ### 7. Verify (independent)
 
@@ -97,24 +97,52 @@ If those agent types aren't available, use `general-purpose` with the same promp
 
 Then:
 
-- **Auditor** — every `UNSUPPORTED` or `OVERSTATED` line gets fixed: back to the source wording, or removed, or asked
-  about. Never argue a finding away; if you think it's wrong, ask the user.
+- **Auditor** — every `UNSUPPORTED`, `OVERSTATED` or `CHANGED` line you wrote gets fixed: back to the source wording,
+  or removed, or asked about. Never argue a finding away; if you think it's wrong, ask the user.
 - **Screener** — for each missing or weak requirement: if the sources support it, revise the wording or placement;
   if not, it's a real gap: leave it and list it for the user.
-- Re-render and re-run the agent(s) whose input changed. At most 2 revision rounds; then stop and report.
+- Regenerate the DOCX and preview, and re-run the agent(s) whose input changed. At most 2 revision rounds; then stop
+  and report.
 
 Record both final results in `tailoring.md`.
 
-### 8. User review
+### 8. User review and edits
 
-1. Open the PDF for the user (`open <pdf>` on macOS) and show, briefly:
+1. Open the DOCX for the user (`open <docx>` on macOS) and show, briefly:
    - screening score and verdict, must-have coverage (e.g. 6/7), and the real gaps;
    - what changed: summary rewritten, skills reordered/renamed, bullets reordered/reworded (before → after for each
      reworded bullet), anything added from their answers, anything dropped;
    - the audit result (should be clean).
-2. Ask: approve / request changes / discard. Apply changes, re-render, re-verify (step 7) if claims changed.
-3. On approval set `Status: approved` in `tailoring.md`. Tell them the original resume is unchanged and that
-   `job-apply` will attach this file for this job's URL.
+2. Tell them to edit it in Word, Pages or Google Docs and save it back to the same path as `.docx` (Google Docs:
+   File → Download → Microsoft Word), keeping the heading styles for the name, sections and job titles. Or they can
+   ask you for changes. Then they say it's **ready** (or **discard**).
+3. Changes they ask you for: edit `resume.md`, regenerate the DOCX (warn first if the DOCX was edited since you made
+   it — read their edits back first, step 9.1, so nothing is lost), and re-verify if claims changed.
+
+### 9. Ready: make the PDF
+
+1. **Read their file back:** `pandoc "<docx>" -f docx -t markdown-smart --wrap=none -o resume.edited.md` and diff it
+   against `resume.md`.
+2. **Structure:** the result must still have `#` name, `##` sections, `###` job titles, `-` bullets. If their edits
+   lost that (a heading typed as bold text, a table, a text box), fix only the structure, not the words, and say so.
+3. **Their edits** (if any): list them as before → after. They're the user's own statements: add each new or changed
+   claim to "User-supplied facts" ("edited in Word"). Run both checks again on the edited text. Auditor findings on
+   the user's own edits are **warnings for the user** (e.g. a date that no longer matches the original resume, a
+   title changed): show them and let the user decide; don't silently change their words.
+4. Replace `resume.md` with the edited text (delete `resume.edited.md`) and render the final PDF into the job folder
+   (below). Read it back: text selectable, ≤ 2 pages, nothing cut off.
+5. Open the PDF and ask: approve / more changes / discard. On approval set `Status: approved` and
+   `Resume: <pdf name>` in `tailoring.md`. Tell them the original resume is unchanged and that `job-apply` will
+   attach this PDF for this job's URL. If they edit the DOCX again later, they say "ready" again to re-make the PDF.
+
+### Render the PDF
+
+1. HTML: `pandoc resume.md -f markdown-smart -t html5 -s -H "<skill>/references/resume-style.html" --metadata pagetitle="<Full Name> — Resume" -o resume.html`.
+   Without pandoc, write `resume.html` yourself: the same structure as plain semantic HTML (`h1`, `h2`, `h3`, `p`,
+   `ul`), with the `<style>` from `resume-style.html` in `<head>`.
+2. PDF with headless Chrome (macOS path shown; on Linux `google-chrome` or `chromium`):
+   `"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new --disable-gpu --no-pdf-header-footer --print-to-pdf="<out>.pdf" "file://<abs path>/resume.html"`.
+   No Chrome: ask the user to export the DOCX to PDF from Word/Pages instead.
 
 ## Revising or reusing
 
