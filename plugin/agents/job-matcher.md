@@ -41,6 +41,11 @@ bonus). Grade each against the profile: met / partial (related, not the same) / 
   management are different functions; full-stack with a strong frontend part fits a frontend engineer.)
 - **Level**: compare the job's level and years with the candidate's. One step either way is fine; a people-manager
   role for an IC (or the reverse) is a level mismatch unless the profile shows that kind of role.
+- **Core stack**: the languages and kind of work the role needs day to day. If it requires a language the profile
+  doesn't show (Java, Python, Go, C++ … for a JavaScript/TypeScript profile), or it is backend / infrastructure only
+  for a frontend or full-stack profile, it's a function mismatch → `no`, however many other musts are met. "Java or
+  a similar language" next to JavaScript / UI framework requirements is not a Java requirement; a server-side
+  language list that includes one the profile has (e.g. Node.js) is met.
 - **Blockers**: "no sponsorship" / "must be a US citizen or permanent resident" / clearance when the profile needs
   sponsorship or lacks clearance; on-site in a place outside the area; a required degree or license the profile lacks.
 
@@ -49,7 +54,7 @@ Verdict:
 - `match` — function fits, level within one step, every must met (at most one partial), no blocker.
 - `possible` — function fits but two musts are partial/missing, or the level is a step off in a way that matters, or a
   blocker is unclear ("may require sponsorship" type wording).
-- `no` — different function, level two or more steps off, several musts missing, or a clear blocker.
+- `no` — different function (including the core-stack rule above), level two or more steps off, several musts missing, or a clear blocker.
 
 Don't upgrade a verdict because the company is attractive or the title sounds similar. Don't count skills the
 profile doesn't show.
