@@ -29,7 +29,7 @@ Uses the files written by the `job-profile` skill (`~/.job-apply/profile.md`, `a
 
 1. If `~/.job-apply/profile.md` doesn't exist, run the `job-profile` set-up first, then continue.
 2. Load the browser tools in one `ToolSearch` call:
-   `select:mcp__claude-in-chrome__tabs_context_mcp,mcp__claude-in-chrome__tabs_create_mcp,mcp__claude-in-chrome__navigate,mcp__claude-in-chrome__read_page,mcp__claude-in-chrome__find,mcp__claude-in-chrome__form_input,mcp__claude-in-chrome__file_upload,mcp__claude-in-chrome__computer,mcp__claude-in-chrome__get_page_text`.
+   `select:mcp__claude-in-chrome__tabs_context_mcp,mcp__claude-in-chrome__tabs_create_mcp,mcp__claude-in-chrome__navigate,mcp__claude-in-chrome__read_page,mcp__claude-in-chrome__find,mcp__claude-in-chrome__form_input,mcp__claude-in-chrome__file_upload,mcp__claude-in-chrome__computer,mcp__claude-in-chrome__get_page_text,mcp__claude-in-chrome__browser_batch`.
    If they don't exist, tell the user to install/enable the Claude in Chrome extension and stop.
 3. **Check upload access before filling anything.** Resume uploads are refused unless `~/.job-apply/documents` is a
    folder this session may read. If the environment info doesn't list it as a working directory, ask the user to type
@@ -39,6 +39,13 @@ Uses the files written by the `job-profile` skill (`~/.job-apply/profile.md`, `a
 4. Call `tabs_context_mcp` once. Work only in tabs you create.
 5. Collect the URLs (from the message, a pasted list, or a file). Normalize them and drop duplicates. Check
    `applications.md`: for any URL already `submitted`, ask whether to apply again.
+6. **Batch only: ask the usual questions first.** Before starting subagents, check `answers.md` for answers most
+   forms ask: how you heard about the job, 18 or older, worked for this company before, citizenship / export-control
+   status, and in-office commute for the listed locations. Ask the missing ones in one `AskUserQuestion` call and save
+   them, so subagents don't stop on them.
+
+Spend few tokens yourself as well: in the browser prefer `find` / `read_page` over screenshots (`scale: 0.5` or
+`zoom` when you must look), and group actions with `browser_batch`.
 
 ## One job
 
@@ -48,20 +55,22 @@ is unknown, ask the user right away (batched per form page), save the answer, fi
 
 ## Several jobs (batch, in parallel)
 
-1. **Fill in parallel.** Start one `general-purpose` subagent per job with the `Agent` tool — all in a single message
-   so they run concurrently, at most 4 at a time (start the next ones as earlier ones finish). Give each this
-   prompt, filled in:
+1. **Fill in parallel.** Start one subagent per job with the `Agent` tool: `subagent_type: "auto-job-applier:job-filler"`
+   and `model: "sonnet"` (if that agent type isn't available, use `general-purpose` with `model: "sonnet"`). Send
+   them all in one message so they run concurrently, at most 4 at a time; start the next ones as earlier ones
+   finish. Prompt, filled in:
 
-   > Fill (do not submit) the job application at <URL>. Follow the procedure in
-   > `<absolute path of this skill's directory>/references/fill-procedure.md` in **batch mode**. The user's data is in
-   > `~/.job-apply/`. Read-only: don't edit any file there. Never click the final submit button. Return the report
-   > described at the end of the procedure.
+   > Fill (do not submit) <URL>. Procedure: `<absolute path of this skill's directory>/references/fill-procedure.md`,
+   > batch mode. Data: `~/.job-apply/` (read-only). Resume: `<absolute resume path>`.
 
+   Tell the user to leave the Claude tab group in Chrome open until the review: closing it loses every filled form.
 2. **Ask once.** Merge every subagent's `unknown` questions. Deduplicate by meaning across jobs (one answer for
-   "sponsorship" covers all of them); keep company-specific questions per company. Ask the user in as few batches as
-   possible (`AskUserQuestion` with the form's options when there are any). Save each answer to `answers.md`.
-3. **Finish filling.** Send each subagent its answers with `SendMessage` (it continues with the tab it already has) and
-   wait for the updated reports. If a subagent can't be reached, fill the remaining fields yourself in its tab.
+   "sponsorship" covers all of them); keep company-specific questions per company. Ask in as few batches as
+   possible (`AskUserQuestion` with the form's options when there are any), together with every consent the forms
+   need (privacy notices, arbitration, acknowledgments). Save each answer to `answers.md`.
+3. **Finish filling.** Send each subagent its fact answers with `SendMessage` (it continues in its tab) and wait for
+   the updated reports. Subagents never tick consents: set the ones the user accepted yourself, in the subagent's
+   tab, by the refs it reported. If a subagent can't be reached, fill the remaining fields yourself in its tab.
    Repeat 2–3 if new pages bring new questions.
 4. **Blocked jobs** (CAPTCHA, login, closed posting, unsupported flow): list them with what the user needs to do. Once
    the user says it's handled, continue that job yourself in interactive mode.

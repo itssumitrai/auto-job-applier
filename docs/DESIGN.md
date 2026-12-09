@@ -37,10 +37,18 @@ Trade-offs accepted: Claude Code only (not LLM-agnostic); no automated tests of 
 
 ```
 main agent ── parse links, dedupe, check applications.md
-   ├─ subagent per job (≤4 at once): open tab, fill known fields, return report (no questions, no writes)
+   ├─ ask the usual questions missing from answers.md, once
+   ├─ job-filler subagent per job on Sonnet (≤4 at once): open tab, fill known fields, return a short report
+   │    (no questions, no writes, no consents)
    ├─ merge unknown questions across jobs → ask user once → save to answers.md
    ├─ SendMessage answers to each subagent → it finishes its tab
    └─ one review list → user picks which to submit → main agent submits and logs
 ```
 
 Subagents only read the data files; the main agent is the only writer, so there are no concurrent writes.
+
+**Models.** Form filling is most of the tokens, so it runs on Sonnet: the plugin ships `agents/job-filler.md`
+(`model: sonnet`, browser and Read tools only), and the skill also passes `model: "sonnet"` on each Agent call. The
+main session keeps the user's model for merging questions, consents and submits. Haiku isn't used: custom dropdowns,
+multi-step portals and the never-fabricate rule need more judgement than it reliably gives, and a wrong answer on a
+submitted application costs more than the tokens saved.

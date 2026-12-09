@@ -46,7 +46,7 @@ file, and keep to it: the `job-apply` skill depends on it.
    education, skills (grouped by the resume's own headings), projects, certifications, languages, links.
    Dates as `YYYY-MM` (or `YYYY` when only the year is given); a role ending "Present" is `Present`.
 5. **Show a short summary** (name, contact, N roles with titles and companies, N schools, N skills) and ask the user
-   to point out anything wrong. Fix it.
+   to point out anything wrong. Fix it. Don't print the whole profile back; list only what's missing or unclear.
 6. **Ask the follow-up questions** that applications always need and resumes don't contain (see "Common questions"
    in [references/formats.md](references/formats.md)). One or two batches.
 7. **Write** `profile.md` (and an empty `answers.md` with its header) and tell the user where it is and that they
@@ -67,7 +67,7 @@ file, and keep to it: the `job-apply` skill depends on it.
 
 ## Show the profile
 
-Print a compact overview, or the section asked for. Mention `~/.job-apply/profile.md` so they know where it lives.
+Print a compact overview, or only the section asked for. Mention `~/.job-apply/profile.md` so they know where it lives.
 
 ## Edit on request
 
