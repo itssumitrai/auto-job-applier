@@ -108,3 +108,13 @@ crawler, and it never applies: its output (`searches/<company>-<date>/results.md
 - **Matching is judgement**: titles are screened by the main agent (drop only what clearly can't fit), then Sonnet
   `job-matcher` subagents (≤10 jobs each, ≤4 at once) grade must-haves, level and blockers (e.g. "no sponsorship"
   when the profile needs it) from the profile only. Subagents write only job descriptions into the search folder.
+
+## Job hunt: one company end to end (2026-12-09)
+
+`job-hunt` chains the skills without new machinery: `job-search` → the user picks jobs and answers what's unclear in
+the descriptions → `resume-screener` on the **default** resume per job decides where tailoring is needed (not
+`advance`, or a must / keyword the sources support is missing from the wording; unsupported gaps don't count, since
+tailoring can't honestly fix them) → `resume-tailor` in **inline review** (changes shown and approved in the terminal;
+an inline approval of the exact text also approves the PDF made from it, so the user isn't asked twice) →
+`job-apply` with the chosen resume per job. Every decision that isn't a fact in the user's files is asked, batched
+across jobs; the per-job submit yes is unchanged.
