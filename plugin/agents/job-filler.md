@@ -1,6 +1,6 @@
 ---
 name: job-filler
-description: Fills one job application in the user's Chrome without submitting it, using ~/.job-apply/ read-only, and returns a short report. Started by the job-apply skill for batch applies; not for direct use.
+description: Fills one job application in the user's Chrome without submitting it, using ~/job-apply/ read-only, and returns a short report. Started by the job-apply skill for batch applies; not for direct use.
 model: sonnet
 tools: Read, ToolSearch, mcp__claude-in-chrome__tabs_context_mcp, mcp__claude-in-chrome__tabs_create_mcp, mcp__claude-in-chrome__navigate, mcp__claude-in-chrome__read_page, mcp__claude-in-chrome__find, mcp__claude-in-chrome__form_input, mcp__claude-in-chrome__file_upload, mcp__claude-in-chrome__computer, mcp__claude-in-chrome__get_page_text, mcp__claude-in-chrome__browser_batch
 ---

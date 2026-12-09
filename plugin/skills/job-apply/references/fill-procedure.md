@@ -3,7 +3,7 @@
 Used by the `job-apply` skill directly (**interactive mode**) and by its subagents (**batch mode**).
 
 - **Interactive mode:** ask the user about unknown fields as you go (batched per page), save answers to
-  `~/.job-apply/answers.md` (back it up to `history/` first), fill, continue.
+  `~/job-apply/answers.md` (back it up to `history/` first), fill, continue.
 - **Batch mode:** never ask the user and never write files. Fill what's known, collect what isn't, return the report.
 
 In both modes: **never click the final Submit / Send application button.** "Next", "Continue", "Save and continue"
@@ -18,9 +18,9 @@ into one `browser_batch` call.
 
 ## 1. Load the data
 
-Read `~/.job-apply/profile.md` and `~/.job-apply/answers.md` now (not from memory of an earlier read). Resume to
+Read `~/job-apply/profile.md` and `~/job-apply/answers.md` now (not from memory of an earlier read). Resume to
 upload: the path you were given (a tailored resume for this job, when there is one); otherwise the default resume
-under `## Documents` (relative to `~/.job-apply/`; expand to an absolute path for uploads). Don't pick a tailored
+under `## Documents` (relative to `~/job-apply/`; expand to an absolute path for uploads). Don't pick a tailored
 resume yourself.
 
 ## 2. Open the application
@@ -67,8 +67,8 @@ Matching options:
 - **Resume / CV upload:** `file_upload` with the absolute resume path. Prefer a "Attach / Upload file" control over
   "paste resume text". If the site parses the resume and pre-fills fields, re-check those fields afterwards.
   If the upload is refused because the file isn't readable by this session, don't retry it and don't copy the file
-  elsewhere. Interactive: ask the user to type `/add-dir ~/.job-apply/documents`, then upload again. Batch: fill
-  everything else and report `BLOCKER: resume upload refused (needs /add-dir ~/.job-apply/documents)`.
+  elsewhere. Interactive: ask the user to type `/add-dir ~/job-apply/documents`, then upload again. Batch: fill
+  everything else and report `BLOCKER: resume upload refused (needs /add-dir ~/job-apply/documents)`.
 - **Custom dropdowns / comboboxes** (React-Select, Greenhouse location autocomplete, Ashby/Lever selects): click the
   control with `computer`, type a few characters, wait for the list, click the matching option. Then read the field
   back to confirm the value stuck.

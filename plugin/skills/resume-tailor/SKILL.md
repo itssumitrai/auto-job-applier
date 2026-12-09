@@ -1,6 +1,6 @@
 ---
 name: resume-tailor
-description: Make a one-off copy of the user's resume tailored to a specific job description, so it passes automated (ATS / AI) screening, without inventing anything. Reads the job posting (URL or pasted text) and the user's resume and profile in ~/.job-apply/, asks about any gaps, writes an ATS-safe PDF under ~/.job-apply/documents/tailored/, runs an independent screening check and a fabrication audit, and asks the user to approve it. The original resume is never changed. Use when the user asks to tailor, cater, target or optimize their resume for a job, or when job-apply offers to tailor before applying.
+description: Make a one-off copy of the user's resume tailored to a specific job description, so it passes automated (ATS / AI) screening, without inventing anything. Reads the job posting (URL or pasted text) and the user's resume and profile in ~/job-apply/, asks about any gaps, writes an ATS-safe PDF under ~/job-apply/documents/tailored/, runs an independent screening check and a fabrication audit, and asks the user to approve it. The original resume is never changed. Use when the user asks to tailor, cater, target or optimize their resume for a job, or when job-apply offers to tailor before applying.
 ---
 
 # Tailor a resume to one job
@@ -20,7 +20,7 @@ Read it before drafting.
 3. **Independent verification.** Every draft is checked by two subagents that didn't write it: a screener (sees only
    the job description and the rendered file, like an ATS) and an auditor (checks every claim against the sources).
 4. **The user approves the final file.** Nothing is marked `approved` or attached to an application until they say so.
-5. **Original stays untouched.** Write only inside `~/.job-apply/documents/tailored/<slug>/`. New facts the user
+5. **Original stays untouched.** Write only inside `~/job-apply/documents/tailored/<slug>/`. New facts the user
    gives may be saved to `profile.md` only with their OK, through the `job-profile` rules (backup first).
 
 ## Steps
@@ -34,9 +34,12 @@ Read it before drafting.
   qualifications. Drop benefits/EEO boilerplate.
 - `slug` = `<company>-<role>` in lowercase-kebab, short (e.g. `apple-frontend-architect-ai-experiences`). If the
   folder already exists for the same URL, ask whether to revise it or start over.
-- `mkdir -p ~/.job-apply/documents/tailored/<slug>` and save the text to `jd.md` there (format in formats.md).
+- `mkdir -p ~/job-apply/documents/tailored/<slug>` and save the text to `jd.md` there (format in formats.md).
 
 ### 2. Read the sources
+
+If only `~/.job-apply/` exists (older versions), move it first (top of formats.md).
+
 
 Read fresh: the default resume from `profile.md` → `## Documents` (the original file in `documents/`) and
 `profile.md` itself. The original resume's wording is the primary source; `profile.md` adds facts the user gave
@@ -71,7 +74,7 @@ changes list.
 
 ### 6. Render
 
-From the skill's directory (`<skill>` below), in `~/.job-apply/documents/tailored/<slug>/`:
+From the skill's directory (`<skill>` below), in `~/job-apply/documents/tailored/<slug>/`:
 
 1. HTML: `pandoc resume.md -f markdown -t html5 -s -H "<skill>/references/resume-style.html" --metadata pagetitle="<Full Name> — Resume" -o resume.html`.
    Without pandoc, write `resume.html` yourself: the same structure as plain semantic HTML (`h1`, `h2`, `h3`, `p`,

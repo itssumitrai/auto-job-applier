@@ -13,7 +13,7 @@ browser that has the user's own sign-ins. So v0.2 is just instructions:
 
 | v0.1                                | v0.2                                                      |
 | ----------------------------------- | --------------------------------------------------------- |
-| SQLite + Drizzle, change_log        | Markdown files in `~/.job-apply/`, backups in `history/` |
+| SQLite + Drizzle, change_log        | Markdown files in `~/job-apply/`, backups in `history/` |
 | LLM provider layer / API keys       | The Claude Code session itself                            |
 | Web app (profile, inbox, settings)  | Conversation; files are hand-editable                     |
 | Custom extension + WS bridge        | Claude in Chrome                                          |
@@ -27,7 +27,7 @@ Trade-offs accepted: Claude Code only (not LLM-agnostic); no automated tests of 
 
 ## Invariants
 
-1. **Never fabricate.** Values come from `~/.job-apply/` or from the user.
+1. **Never fabricate.** Values come from `~/job-apply/` or from the user.
 2. **Every submit needs the user's explicit yes for that job** in the conversation. Subagents never submit.
 3. **No CAPTCHA, bot-check or login bypass.** Hand off to the user.
 4. **Sensitive identifiers are never stored**; EEO answers are opt-in.
@@ -53,6 +53,12 @@ Subagents only read the data files; the main agent is the only writer, so there 
 main session keeps the user's model for merging questions, consents and submits. Haiku isn't used: custom dropdowns,
 multi-step portals and the never-fabricate rule need more judgement than it reliably gives, and a wrong answer on a
 submitted application costs more than the tokens saved.
+
+## Visible data folder (2026-12-09)
+
+The data folder moved from `~/.job-apply/` to `~/job-apply/` so users can find their resumes and tailored PDFs in
+Finder. Skills move an existing `~/.job-apply/` on first use. A `.gitignore` there keeps backups and generated files
+out of git for users who version the folder.
 
 ## Resume tailoring (2026-12-08)
 
