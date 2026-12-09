@@ -35,3 +35,54 @@ if command -v pandoc >/dev/null; then
     echo "$out" | grep -q '^fit: compact$' && echo "$out" | grep -q 'shorten the text' && pass "pdf retries compact, then reports over-limit"
   else echo "skip - no Chrome"; fi
 else echo "skip - no pandoc"; fi
+
+# 4. job search: board parsing, location classes, filter, import, jd files, .gitignore upgrade
+j="$s/jobs.py"; b="$f/boards"
+for src in greenhouse:acme lever:acme ashby:acme smartrecruiters:acme workday:acme.wd1.myworkdayjobs.com/acme/Ext; do
+  ats="${src%%:*}"; python3 "$j" fetch "$src" "$t/$ats.json" --company Acme --raw "$b/$ats.json" >/dev/null
+done
+python3 - "$t" <<'PY' && pass "jobs fetch parses each board"
+import json, sys
+t = sys.argv[1]; L = lambda a: json.load(open(f"{t}/{a}.json"))["jobs"]
+g = L("greenhouse"); assert [x["id"] for x in g] == ["101", "102"], g
+assert "- 8+ years of TypeScript" in g[0]["description"] and "web app" in g[0]["description"], g[0]["description"]
+l = L("lever"); assert l[0]["locations"] == ["Palo Alto, CA", "Remote - US"] and "- Accessibility" in l[0]["description"], l[0]
+a = L("ashby"); assert [x["id"] for x in a] == ["as-1", "as-3"] and a[0]["locations"] == ["Remote", "Oakland"], a
+w = L("workday"); assert w[0]["url"] == "https://acme.wd1.myworkdayjobs.com/Ext/job/US-CA-Santa-Clara/Principal-Engineer_JR1", w[0]
+assert w[0]["detail_api"].endswith("/wday/cxs/acme/Ext/job/US-CA-Santa-Clara/Principal-Engineer_JR1"), w[0]
+sr = L("smartrecruiters"); assert sr[0]["url"] == "https://jobs.smartrecruiters.com/acme/744" and sr[0]["locations"] == ["Sunnyvale, CA, us"], sr
+PY
+while IFS='|' read -r loc want; do
+  got="$(python3 "$j" where "$loc")"; [ "$got" = "$want" ] || { echo "not ok - where '$loc' = $got, want $want"; exit 1; }
+done <<'CASES'
+San Francisco, CA|bay-area
+US-CA-Sunnyvale|bay-area
+US, CA, Santa Clara|bay-area
+Hybrid - Bay Area|bay-area
+New York, NY; Mountain View, CA|bay-area
+Dublin, CA|bay-area
+Dublin, Ireland|other
+Newark, NJ|other
+Richmond, BC, CA|other
+San Jose, Costa Rica|other
+Remote - US|remote-us
+Remote|remote
+Remote, UK|other
+2 Locations|unknown
+CASES
+pass "location classes"
+for ats in greenhouse lever ashby workday smartrecruiters; do python3 "$j" filter "$t/$ats.json" "$t/$ats.area.json" > "$t/$ats.out"; done
+grep -q '^bay-area: 1$' "$t/greenhouse.out" && grep -q '^other: 1 (not kept)$' "$t/greenhouse.out" && \
+grep -q '^as-1	Product Engineer	Remote; Oakland	bay-area$' "$t/ashby.out" && grep -q '^remote-us: 1 (not kept)$' "$t/lever.out" && \
+grep -q '^unknown: 1 (not kept)$' "$t/workday.out" && grep -q '^bay-area: 1$' "$t/smartrecruiters.out" && pass "jobs filter keeps the area"
+python3 "$j" filter "$t/lever.json" "$t/lever.all.json" --include remote-us | grep -q 'aaa-2' && pass "jobs filter --include"
+python3 "$j" jds "$t/greenhouse.area.json" "$t/jds" > "$t/jds.out"
+jd="$(cut -f1 "$t/jds.out" | sed 's/^wrote: //')"
+head -1 "$jd" | grep -qx '# Senior Frontend Engineer — Acme' && grep -qx -- '- URL: https://job-boards.greenhouse.io/acme/jobs/101' "$jd" && \
+grep -q '^- React$' "$jd" && python3 -c "import json,sys;assert json.load(open(sys.argv[1]))['jobs'][0]['jd']" "$t/greenhouse.area.json" && pass "jobs jds writes jd.md"
+printf 'Staff Engineer\tSanta Clara, California\thttps://careers.example.com/jobs/jbr1/staff/\nDup\tx\thttps://careers.example.com/jobs/jbr1/staff/\nNo link\tx\t-\n' | \
+  python3 "$j" import "$t/browser.json" --company Example --source https://careers.example.com/jobs/ | grep -q '^imported: 1 jobs' && \
+python3 "$j" jds "$t/browser.json" "$t/jds2" | grep -q '^missing: staff	https://careers.example.com/jobs/jbr1/staff/$' && pass "jobs import + missing description"
+rc=0; python3 "$j" fetch https://careers.example.com/jobs/ "$t/x.json" 2>/dev/null || rc=$?; [ "$rc" -eq 4 ] && pass "jobs fetch: unsupported site exits 4"
+printf 'history/\n' > "$JOB_APPLY_DIR/.gitignore"; bash "$s/init-data-dir.sh" | grep -q 'added searches/\*/\*.json' && \
+[ "$(grep -c . "$JOB_APPLY_DIR/.gitignore")" = 5 ] && [ -d "$JOB_APPLY_DIR/searches" ] && pass "init-data-dir upgrades .gitignore"

@@ -1,0 +1,4 @@
+{"jobs":[
+ {"id":101,"title":"Senior Frontend Engineer","absolute_url":"https://job-boards.greenhouse.io/acme/jobs/101","location":{"name":"San Francisco, CA; New York, NY"},"departments":[{"name":"Engineering"}],"offices":[],"content":"&lt;p&gt;Build the &lt;strong&gt;web app&lt;/strong&gt;.&lt;/p&gt;&lt;h3&gt;Requirements&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;8+ years of TypeScript&lt;/li&gt;&lt;li&gt;React&lt;/li&gt;&lt;/ul&gt;"},
+ {"id":102,"title":"Account Executive","absolute_url":"https://job-boards.greenhouse.io/acme/jobs/102","location":{"name":"Dublin, Ireland"},"departments":[],"offices":[],"content":"&lt;p&gt;Sell.&lt;/p&gt;"}
+]}

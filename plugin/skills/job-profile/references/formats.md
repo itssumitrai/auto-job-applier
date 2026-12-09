@@ -31,7 +31,10 @@ history/
 documents/tailored/*/resume.html
 documents/tailored/*/*.pdf
 documents/base/resume.html
+searches/*/*.json
 ```
+
+(`init-data-dir.sh` adds lines missing from an existing `.gitignore`.)
 
 (The tailored `.docx` is the user's editable copy, so it isn't ignored.)
 
@@ -272,6 +275,53 @@ is never changed. `<slug>` is `<company>-<role>` in lowercase-kebab.
 - Screener: 82/100 advance — must 6/7 — gaps: GraphQL
 - Auditor: clean (48 claims)
 ```
+
+## Job searches: `searches/<company>-<YYYY-MM-DD>/`
+
+Written by the `job-search` skill, one folder per company search; read by `job-apply` (URLs) and `resume-tailor`
+(job descriptions). Never changed afterwards; a new search makes a new folder.
+
+| File          | Contents                                                                           |
+| ------------- | ---------------------------------------------------------------------------------- |
+| `results.md`  | The outcome (below); the file the user and other skills read                       |
+| `jds/*.md`    | One job description per read job, in the `jd.md` format above                      |
+| `jobs.json`   | Every listed job (`plugin/scripts/jobs.py` format); `area.json` = the ones in area |
+
+`results.md`:
+
+```markdown
+# Job search: <Company> — San Francisco Bay Area
+
+- Source: https://careers.example.com/jobs/?team=Engineering
+- Searched: 2026-12-09
+- Focus: Frontend / full-stack software engineering, staff–principal (13 years); needs H-1B sponsorship
+- Counts: listed 412 · in area 96 · screened out by title 61 · read 35 · match 6 · possible 5
+
+## Matches
+
+| Role | Location | Must | Why | URL | JD |
+| ---- | -------- | ---- | --- | --- | -- |
+| Staff Frontend Engineer **new** | Santa Clara, CA | 5/5 | Leads design-system work at scale | https://… | jds/staff-frontend-engineer-123.md |
+
+## Possible
+
+| Role | Location | Must | Gap or doubt | URL | JD |
+| ---- | -------- | ---- | ------------ | --- | -- |
+
+## Not a fit
+
+| Role | Reason | URL |
+| ---- | ------ | --- |
+
+## Not read
+
+- Screened out by title: 61 (sales 22, hardware 14, …)
+- Already applied: 1 (Principal Software Engineer)
+- Unread pages: — 
+```
+
+`job-apply` given a `results.md` applies to the **Matches** URLs (and **Possible** only if the user picks them).
+`resume-tailor` may use the `JD` file for a URL instead of opening the page again.
 
 `job-apply` finds the tailored resume for a job by the `URL:` line (same posting; ignore query strings and
 `/apply` suffixes when comparing) and uses it only when `Status: approved`. If the `.docx` is newer than the PDF, the user edited it after approval:

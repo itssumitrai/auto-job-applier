@@ -1,10 +1,13 @@
 # auto-job-applier
 
-A Claude Code plugin with three skills that apply to jobs for you, in your own Chrome, from a profile stored on your
+A Claude Code plugin with four skills that apply to jobs for you, in your own Chrome, from a profile stored on your
 machine. **Nothing is submitted until you say yes** for that job.
 
 - **`job-profile`**: imports your resume, asks the questions applications need (work authorization, sponsorship,
   salary, notice period, …), saves it all to `~/job-apply/`, and edits it whenever you ask.
+- **`job-search`**: give it a company (or its careers page, filters and all). It reads every open job on every
+  results page, keeps the ones in the San Francisco Bay Area, compares each description with your profile, and saves
+  the matching job links with their descriptions for `job-apply`. It never applies by itself.
 - **`resume-tailor`**: makes a copy of your resume aimed at one job description, so ATS and AI screening see what
   you've really done in the words the job uses. It asks about gaps instead of inventing, checks the result with an
   independent screener and a fabrication audit, and only uses it once you approve. Your original resume is untouched.
@@ -51,6 +54,16 @@ For each job Claude fills the form, asks you about anything new, then shows a su
 With several links, all forms are filled in parallel, questions are asked once for all of them, and you choose which
 to submit from one list.
 
+**Find the jobs that fit you at a company:**
+
+> Find jobs at ServiceNow that match my profile
+
+> Which of these fit me? https://careers.example.com/jobs/?team=Engineering&region=California
+
+Job boards on Greenhouse, Lever, Ashby, Workday and SmartRecruiters are read through their public listings; other
+careers sites are read page by page in your Chrome. You get `~/job-apply/searches/<company>-<date>/results.md` with
+the matches (and near-misses, with what's missing), each with its saved job description. Then "apply to the matches".
+
 **Tailor your resume to a job (optional):**
 
 > Tailor my resume for https://jobs.example.com/123
@@ -72,6 +85,7 @@ Everything lives in `~/job-apply/` as Markdown you can read and edit:
 | `profile.md`      | Contact, work authorization, preferences, experience, skills |
 | `answers.md`      | Answers you've given to application questions                |
 | `documents/`      | The resume that gets uploaded; `tailored/` has per-job copies |
+| `searches/`       | Job searches: matching job links and their descriptions      |
 | `applications.md` | Every application and its status                             |
 | `history/`        | A copy taken before every change                             |
 

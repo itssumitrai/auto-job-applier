@@ -35,7 +35,8 @@ Uses the files written by the `job-profile` skill (`~/job-apply/profile.md`, `an
 3. **Check upload access before filling anything.** Follow "Upload access" in the `job-profile` skill's
    formats.md (`scripts/grant-upload-access.py --check`, then ask once and run it).
 4. Call `tabs_context_mcp` once. Work only in tabs you create.
-5. Collect the URLs (from the message, a pasted list, or a file). Normalize them and drop duplicates. Check
+5. Collect the URLs (from the message, a pasted list, or a file; a `job-search` `results.md` → the **Matches**
+   URLs, plus **Possible** ones the user picks). Normalize them and drop duplicates. Check
    `applications.md`: for any URL already `submitted`, ask whether to apply again.
 6. **Pick the resume for each job.** Look for `~/job-apply/documents/tailored/*/tailoring.md` whose `URL:` is this
    posting (formats.md, "Tailored resumes"). `Status: approved` → upload that PDF instead of the default resume (if its `.docx` is newer than the PDF, ask
