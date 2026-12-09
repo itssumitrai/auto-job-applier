@@ -44,7 +44,8 @@ means stop and tell the user the message.
 
 - URL: open it in Chrome with Claude in Chrome (`tabs_create_mcp`, `navigate`, `get_page_text`) — most career sites
   render with JavaScript, so a plain fetch often returns nothing. Close the tab afterwards unless `job-apply` is about
-  to use it. Pasted text: use it as given.
+  to use it. Pasted text: use it as given. If a `job-search` already saved this URL's description
+  (`~/job-apply/searches/*/jds/*.md` with the same `URL:`, read in the last two weeks), use that text instead.
 - Keep company, role, location, and the full text of the description, responsibilities, minimum and preferred
   qualifications. Drop benefits/EEO boilerplate.
 - `slug` = `<company>-<role>` in lowercase-kebab, short (e.g. `apple-frontend-architect-ai-experiences`). If the

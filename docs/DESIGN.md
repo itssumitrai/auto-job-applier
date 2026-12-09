@@ -23,7 +23,8 @@ browser that has the user's own sign-ins. So v0.2 is just instructions:
 Kept from v0.1: the resume extraction rules, the form-option matching rules (yes/no, decline, countries), ATS
 quirks (comboboxes, yes/no buttons, upload groups), and the invariants below.
 
-Trade-offs accepted: Claude Code only (not LLM-agnostic); no automated tests of form filling; no job discovery.
+Trade-offs accepted: Claude Code only (not LLM-agnostic); no automated tests of form filling; no job discovery (until
+`job-search`, below, for one company at a time).
 
 ## Invariants
 
@@ -89,3 +90,21 @@ reading back the user's edits (including Pages, which saves a separate `.pages` 
 Retyped commands drifted between skills and were easy to get subtly wrong (a backup skipped, a Pages export to a
 folder its sandbox can't write). The scripts are covered by `tests/test_scripts.sh` in CI, with a made-up resume as
 the fixture. Judgement stays in the skills: what to change, what to ask, how to read the checks.
+
+## Job search for one company (2026-12-09)
+
+`job-search` brings back a narrow part of the old scanner: the user names one company, and the skill finds the open
+jobs there that fit the profile, in the Bay Area by default. It is run on request, in the session, not a background
+crawler, and it never applies: its output (`searches/<company>-<date>/results.md` + one `jd.md` per job) is input for
+`job-apply` and `resume-tailor`.
+
+- **Listing is mechanical** (`scripts/jobs.py`): public JSON listings of Greenhouse, Lever, Ashby, Workday and
+  SmartRecruiters, all pages, standard library only. Location classes (bay-area / remote-us / remote / other / unknown)
+  are rules with tests: ambiguous city names (Dublin, Newark, Richmond) count only with "CA"/"California", and
+  foreign markers win ("San Jose, Costa Rica").
+- **Other careers sites go through the user's Chrome**, as a normal visit: the site's own filters and pagination,
+  reading result pages and the posting's schema.org `JobPosting` data from inside the tab. Sites that refuse scripted
+  clients are not retried from the shell with browser-like headers.
+- **Matching is judgement**: titles are screened by the main agent (drop only what clearly can't fit), then Sonnet
+  `job-matcher` subagents (≤10 jobs each, ≤4 at once) grade must-haves, level and blockers (e.g. "no sponsorship"
+  when the profile needs it) from the profile only. Subagents write only job descriptions into the search folder.

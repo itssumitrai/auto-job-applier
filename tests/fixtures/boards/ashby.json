@@ -1,0 +1,5 @@
+{"jobs":[
+ {"id":"as-1","title":"Product Engineer","location":"Remote","secondaryLocations":[{"location":"Oakland"}],"isListed":true,"jobUrl":"https://jobs.ashbyhq.com/acme/as-1","applyUrl":"https://jobs.ashbyhq.com/acme/as-1/application","descriptionPlain":"Ship features."},
+ {"id":"as-2","title":"Hidden","location":"San Jose","isListed":false,"jobUrl":"https://jobs.ashbyhq.com/acme/as-2"},
+ {"id":"as-3","title":"Engineer, Costa Rica","location":"San Jose, Costa Rica","isListed":true,"jobUrl":"https://jobs.ashbyhq.com/acme/as-3","descriptionPlain":"x"}
+]}
