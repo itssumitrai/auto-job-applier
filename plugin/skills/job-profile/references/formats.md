@@ -32,6 +32,7 @@ Never copy the resume somewhere else to get around this.
 history/
 documents/tailored/*/resume.html
 documents/tailored/*/*.pdf
+documents/base/resume.html
 ```
 
 (The tailored `.docx` is the user's editable copy, so it isn't ignored.)
@@ -207,6 +208,12 @@ Ask what the resume didn't answer:
 5. Anything missing from Contact that forms ask for (postal code, preferred name, pronouns), all optional.
 6. EEO: share answers on voluntary self-identification forms, or always decline? Only if they choose to share, ask
    the individual questions.
+
+## Base resume: `documents/base/`
+
+Written by `job-profile` ("Update the base resume"): `resume.md`, `<First>_<Last>_Resume.docx` (editable) and, once
+the user says ready, `<First>_<Last>_Resume.pdf`, which `profile.md` → `Resume (default)` then points to. Earlier
+resumes stay in `documents/`.
 
 ## Tailored resumes: `documents/tailored/<slug>/`
 
