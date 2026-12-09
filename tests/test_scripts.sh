@@ -26,6 +26,9 @@ python3 -c "import json,sys;d=json.load(open(sys.argv[1]));p=d['permissions'];as
 if command -v pandoc >/dev/null; then
   bash "$s/resume-docx.sh" "$f/resume.md" "$t/r.docx" >/dev/null
   bash "$s/read-edits.sh" "$t/r.docx" "$t/back.md" "$f/resume.md" >/dev/null && diff "$f/resume.md" "$t/back.md" && pass "docx round trip is lossless"
+  HOME="$t/home" bash "$s/find-edits.sh" "$t/r.docx" "$f/resume.md" | grep -q edited-in-place && { echo "not ok - find-edits false positive"; exit 1; }
+  sed 's/four product teams/five product teams/' "$f/resume.md" > "$t/edited.md"; bash "$s/resume-docx.sh" "$t/edited.md" "$t/r.docx" >/dev/null
+  HOME="$t/home" bash "$s/find-edits.sh" "$t/r.docx" "$f/resume.md" | grep -q edited-in-place && pass "find-edits detects real edits only"
   if bash "$s/find-chrome.sh" >/dev/null; then
     out="$(bash "$s/resume-pdf.sh" "$f/resume.md" "$t/r.pdf" "Jane Doe")"; echo "$out" | grep -q '^pages: 1$' && pass "pdf renders (1 page)"
   else echo "skip - no Chrome"; fi
