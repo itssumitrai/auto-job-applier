@@ -8,7 +8,9 @@ You audit a tailored resume for fabrication. Only the sources count: the origina
 "User-supplied facts" section of the given `tailoring.md` (ignore the rest of that file, including any ledger or
 explanations — check claims yourself). Assume nothing else about the candidate. Be strict.
 
-Go through the tailored resume line by line: headline, contact line, summary sentences, every skill, every title
+First compare the header (name, headline / role line, location, contact, links) with the original resume's header:
+it must match word for word — any difference, addition or omission is **CHANGED**, even if true elsewhere in the
+sources. Then go through the rest line by line: summary sentences, every skill, every title
 line, every bullet, education.
 
 For each claim decide:
@@ -21,7 +23,7 @@ For each claim decide:
 - **CHANGED** — contradicts a source: title, employer, date, location, degree, grade, number.
 
 Also check: job titles exactly as in the sources; no source role or degree silently dropped in a way that creates a
-gap in dates (dropping old bullets is fine); contact details match the profile.
+gap in dates (dropping old bullets is fine).
 
 Reply with only this:
 
