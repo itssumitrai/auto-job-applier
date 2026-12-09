@@ -31,5 +31,7 @@ if command -v pandoc >/dev/null; then
   HOME="$t/home" bash "$s/find-edits.sh" "$t/r.docx" "$f/resume.md" | grep -q edited-in-place && pass "find-edits detects real edits only"
   if bash "$s/find-chrome.sh" >/dev/null; then
     out="$(bash "$s/resume-pdf.sh" "$f/resume.md" "$t/r.pdf" "Jane Doe")"; echo "$out" | grep -q '^pages: 1$' && pass "pdf renders (1 page)"
+    out="$(MAX_PAGES=0 bash "$s/resume-pdf.sh" "$f/resume.md" "$t/r.pdf" "Jane Doe" 2>&1)" && { echo "not ok - over-limit pdf should fail"; exit 1; }
+    echo "$out" | grep -q '^fit: compact$' && echo "$out" | grep -q 'shorten the text' && pass "pdf retries compact, then reports over-limit"
   else echo "skip - no Chrome"; fi
 else echo "skip - no pandoc"; fi

@@ -19,7 +19,7 @@ means stop and tell the user the message.
 | `init-data-dir.sh` | creates `~/job-apply/` (moves an old `~/.job-apply/`), folders, `.gitignore` |
 | `backup.sh <file> [label]` | copies a file to `history/` before you change it; prints the backup path |
 | `resume-docx.sh <md> <docx>` | editable Word draft with the ATS-safe styles |
-| `resume-pdf.sh <md> <pdf> "<Full Name>"` | PDF via pandoc + headless Chrome; prints `pages:` |
+| `resume-pdf.sh <md> <pdf> "<Full Name>"` | PDF via pandoc + headless Chrome; prints `pages:`; over 2 pages it re-renders tighter (`fit: compact`), still over → exit 5 |
 | `find-edits.sh <docx> <resume.md>` | where the user saved edits: draft text differs from `resume.md`, or a newer `.pages`/`.docx` in Documents/Downloads/Desktop |
 | `read-edits.sh <docx-or-pages> <out.md> <resume.md>` | reads edits back to Markdown (exports `.pages` via Pages), repairs headings/bullets without changing words, reports bullet-count differences |
 
@@ -155,7 +155,7 @@ Record both final results in `tailoring.md`.
    change their words.
 4. `<scripts>/backup.sh resume.md <slug>-resume`, replace `resume.md` with the edited text (delete
    `resume.edited.md`), apply the fixes the user accepted, then make the final PDF in the job folder:
-   `<scripts>/resume-pdf.sh resume.md "<First>_<Last>_Resume_<Company>.pdf" "<Full Name>"` (≤ 2 pages; Read it back
+   `<scripts>/resume-pdf.sh resume.md "<First>_<Last>_Resume_<Company>.pdf" "<Full Name>"` (≤ 2 pages; exit 5 means even the compact layout is longer: ask the user what to cut. Read it back
    to check nothing is cut off) and `<scripts>/resume-docx.sh` again so the Word file matches. No Chrome (exit 3):
    ask the user to export the Word file to PDF from Word/Pages.
 5. Open the PDF and ask: approve / more changes / discard. On approval set `Status: approved` and

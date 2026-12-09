@@ -15,7 +15,7 @@ plugin/agents/job-filler.md          Sonnet subagent that fills one form in batc
 plugin/agents/resume-screener.md     ATS / AI-screener check of a tailored resume (sees only the JD and the file)
 plugin/agents/resume-auditor.md      fabrication check of a tailored resume against the sources
 plugin/scripts/                      shared helpers the skills call (data dir, backups, upload access, resume docx/pdf/read-back)
-plugin/assets/                       resume-style.html (PDF look) and resume-reference.docx (Word styles)
+plugin/assets/                       resume-style.html (PDF look, + -compact when over 2 pages) and resume-reference.docx (Word styles)
 tests/test_scripts.sh                tests for plugin/scripts (fixtures in tests/fixtures/; uses a made-up resume)
 docs/DESIGN.md                       why it's built this way, invariants, batch flow
 ```
