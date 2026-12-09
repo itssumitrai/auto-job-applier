@@ -8,7 +8,7 @@ pass() { echo "ok - $1"; }
 # 1. structure repair restores a Pages-style export without changing words
 python3 "$s/repair-resume-md.py" "$f/pages-export.md" "$t/repaired.md" "$f/resume.md" >/dev/null
 sed 's/^## EDUCATION$/## Education/' "$t/repaired.md" | diff "$f/resume.md" - && pass "repair restores structure"
-words() { tr -c '[:alnum:]%+.' '\n' < "$1" | tr 'A-Z' 'a-z' | grep -v '^$' | sort; }
+words() { tr -c '[:alnum:]%+.' '\n' < "$1" | tr '[:upper:]' '[:lower:]' | grep -v '^$' | sort; }
 diff <(words "$f/pages-export.md") <(words "$t/repaired.md") >/dev/null && pass "repair keeps every word"
 python3 "$s/repair-resume-md.py" "$f/resume.md" "$t/same.md" >/dev/null && diff "$f/resume.md" "$t/same.md" && pass "repair is a no-op on good input"
 
