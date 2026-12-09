@@ -34,6 +34,15 @@ From a local clone: `/plugin marketplace add /path/to/auto-job-applier`, then th
 
 Claude imports it, shows you what it found, asks a few follow-up questions and saves your profile.
 
+Then let Claude in Chrome upload your resume by giving the session access to its folder:
+
+```text
+/add-dir ~/.job-apply/documents
+```
+
+To allow it in every project, add `"~/.job-apply/documents"` to `permissions.additionalDirectories` in
+`~/.claude/settings.json`. Without this, Chrome refuses the resume upload.
+
 **Apply:**
 
 > Apply to https://job-boards.greenhouse.io/acme/jobs/123

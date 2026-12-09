@@ -31,8 +31,13 @@ Uses the files written by the `job-profile` skill (`~/.job-apply/profile.md`, `a
 2. Load the browser tools in one `ToolSearch` call:
    `select:mcp__claude-in-chrome__tabs_context_mcp,mcp__claude-in-chrome__tabs_create_mcp,mcp__claude-in-chrome__navigate,mcp__claude-in-chrome__read_page,mcp__claude-in-chrome__find,mcp__claude-in-chrome__form_input,mcp__claude-in-chrome__file_upload,mcp__claude-in-chrome__computer,mcp__claude-in-chrome__get_page_text`.
    If they don't exist, tell the user to install/enable the Claude in Chrome extension and stop.
-3. Call `tabs_context_mcp` once. Work only in tabs you create.
-4. Collect the URLs (from the message, a pasted list, or a file). Normalize them and drop duplicates. Check
+3. **Check upload access before filling anything.** Resume uploads are refused unless `~/.job-apply/documents` is a
+   folder this session may read. If the environment info doesn't list it as a working directory, ask the user to type
+   `/add-dir ~/.job-apply/documents` at the prompt (a slash command, not `! …` in the shell), and wait until they
+   have. For all projects at once, they can add `"~/.job-apply/documents"` to `permissions.additionalDirectories`
+   in `~/.claude/settings.json` themselves. Never copy the resume elsewhere to work around it.
+4. Call `tabs_context_mcp` once. Work only in tabs you create.
+5. Collect the URLs (from the message, a pasted list, or a file). Normalize them and drop duplicates. Check
    `applications.md`: for any URL already `submitted`, ask whether to apply again.
 
 ## One job
