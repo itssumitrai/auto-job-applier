@@ -63,7 +63,7 @@ out of git for users who version the folder.
 ## Resume tailoring (2026-12-08)
 
 `resume-tailor` writes a separate resume per job under `documents/tailored/<slug>/` so it can be uploaded with the
-same `/add-dir` grant. The aim is to pass ATS keyword filters and AI screeners **honestly**: use the job's own terms
+same upload-access grant. The aim is to pass ATS keyword filters and AI screeners **honestly**: use the job's own terms
 for what the user has really done, put the relevant evidence first, keep the file single-column and parseable.
 
 - **Sources only.** Original resume + `profile.md` + facts the user confirms when asked about gaps. A claims ledger

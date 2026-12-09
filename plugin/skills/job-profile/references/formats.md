@@ -3,8 +3,28 @@
 The folder is visible on purpose (not a dot-folder), so the user can find it in Finder.
 
 **Older versions used `~/.job-apply/`.** Before reading or writing, if `~/job-apply/` doesn't exist but
-`~/.job-apply/` does, tell the user and move it: `mv ~/.job-apply ~/job-apply`. Resume uploads then need
-`/add-dir ~/job-apply/documents` (and any `~/.job-apply/documents` entry in their settings updated by them).
+`~/.job-apply/` does, tell the user and move it: `mv ~/.job-apply ~/job-apply`, then redo "Upload access" below (it replaces the old path).
+
+## Upload access
+
+Claude in Chrome only uploads files from folders Claude Code may read, so resume uploads are refused until
+`~/job-apply/documents` is one of them. Grant it once, for every project:
+
+1. Already granted if the environment info lists `~/job-apply/documents` (or a parent) as a working directory, or
+   `~/.claude/settings.json` has it under `permissions.additionalDirectories`. Then stop.
+2. Ask with `AskUserQuestion`: "Let Claude read `~/job-apply/documents` in every project so it can upload your
+   resume? This adds it to `permissions.additionalDirectories` in `~/.claude/settings.json`." Options: "Yes, every
+   project" / "This session only" / "No".
+3. **Yes:** read `~/.claude/settings.json` (create `{}` if missing), copy it to
+   `~/.claude/settings.json.bak-<YYYYMMDD-HHMMSS>`, then add the absolute path (e.g. `/Users/jane/job-apply/documents`)
+   to `permissions.additionalDirectories` with a JSON-aware edit (e.g. `python3 -c` with `json`), keeping every other
+   key and entry. Remove any entry for the old `~/.job-apply/documents`. Validate the JSON after writing. Change
+   nothing else in the file. If the current session still can't read the folder, ask the user to type
+   `/add-dir ~/job-apply/documents` once (a slash command, not `! …` in the shell).
+4. **This session only:** ask them to type `/add-dir ~/job-apply/documents`, and wait.
+5. **No:** continue; uploads will be listed as blocked for the user to do by hand.
+
+Never copy the resume somewhere else to get around this.
 
 `.gitignore` (written at set-up, so the folder can be put under git without committing generated or backup files):
 

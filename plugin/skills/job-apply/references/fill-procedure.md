@@ -67,8 +67,8 @@ Matching options:
 - **Resume / CV upload:** `file_upload` with the absolute resume path. Prefer a "Attach / Upload file" control over
   "paste resume text". If the site parses the resume and pre-fills fields, re-check those fields afterwards.
   If the upload is refused because the file isn't readable by this session, don't retry it and don't copy the file
-  elsewhere. Interactive: ask the user to type `/add-dir ~/job-apply/documents`, then upload again. Batch: fill
-  everything else and report `BLOCKER: resume upload refused (needs /add-dir ~/job-apply/documents)`.
+  elsewhere. Interactive: grant access as in "Upload access" (formats.md), then upload again. Batch: fill
+  everything else and report `BLOCKER: resume upload refused (needs upload access to ~/job-apply/documents)`.
 - **Custom dropdowns / comboboxes** (React-Select, Greenhouse location autocomplete, Ashby/Lever selects): click the
   control with `computer`, type a few characters, wait for the list, click the matching option. Then read the field
   back to confirm the value stuck.
