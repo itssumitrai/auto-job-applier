@@ -32,7 +32,8 @@ except exit 4 (`unsupported:`), which means "use the browser" (step 2b).
 1. `<scripts>/init-data-dir.sh`. No `~/job-apply/profile.md` → run `job-profile` set-up first.
 2. Read `profile.md` and `applications.md`. Note the **search focus** from the headline and recent titles (function,
    e.g. frontend / full-stack software engineering, and level, e.g. staff–principal with 13 years), plus blockers the
-   profile implies (needs sponsorship, no clearance). Say it in one line; don't ask unless the profile is empty.
+   profile implies (needs sponsorship, no clearance), and the stack it rules out: languages the profile doesn't show
+   (e.g. Java / Python / Go for a JavaScript/TypeScript profile) and backend-only work for a frontend profile. Say it in one line; don't ask unless the profile is empty.
 3. Folder: `~/job-apply/searches/<company-slug>-<YYYY-MM-DD>/` (add `-2` if it exists). An earlier folder for the same
    company → note it, to mark jobs as new at the end.
 
@@ -66,7 +67,8 @@ yourself (`--include other` keeps everything).
 ### 4. Screen titles
 
 From the kept lines, drop only jobs that clearly can't fit: a different function (sales, recruiting, finance, legal,
-hardware/ASIC, pure data science for a software engineer), internships/new-grad, or a level two or more steps away
+hardware/ASIC, pure data science for a software engineer; for a frontend / full-stack profile also backend,
+infrastructure, DevOps/SRE, data-platform and ML roles, and titles naming a language the profile doesn't have), internships/new-grad, or a level two or more steps away
 from the focus. When unsure, keep. Drop anything already `submitted` in `applications.md` (same posting URL; ignore
 query strings) and mark it "applied". Note how many were dropped and why, in groups.
 
