@@ -9,6 +9,13 @@ Used by the `job-apply` skill directly (**interactive mode**) and by its subagen
 In both modes: **never click the final Submit / Send application button.** "Next", "Continue", "Save and continue"
 and "Add another" are fine.
 
+**Consents** (privacy notices, arbitration or other agreements, acknowledgments, e-signatures, SMS opt-ins) are never
+set in batch mode: list them in the report with their refs. Interactive: ask the user, and set only what they accept.
+
+**Save tokens.** Locate fields with `find` or `read_page` (filter `interactive`), not screenshots. When you need to
+see something, `zoom` on the region or take a screenshot at `scale: 0.5`. Group consecutive clicks, typing and reads
+into one `browser_batch` call.
+
 ## 1. Load the data
 
 Read `~/.job-apply/profile.md` and `~/.job-apply/answers.md` now (not from memory of an earlier read). Note the
@@ -17,10 +24,10 @@ default resume path under `## Documents` (relative to `~/.job-apply/`; expand to
 ## 2. Open the application
 
 1. If the Claude in Chrome tools aren't loaded, load them with one `ToolSearch` call:
-   `select:mcp__claude-in-chrome__tabs_context_mcp,mcp__claude-in-chrome__tabs_create_mcp,mcp__claude-in-chrome__navigate,mcp__claude-in-chrome__read_page,mcp__claude-in-chrome__find,mcp__claude-in-chrome__form_input,mcp__claude-in-chrome__file_upload,mcp__claude-in-chrome__computer,mcp__claude-in-chrome__get_page_text`.
+   `select:mcp__claude-in-chrome__tabs_context_mcp,mcp__claude-in-chrome__tabs_create_mcp,mcp__claude-in-chrome__navigate,mcp__claude-in-chrome__read_page,mcp__claude-in-chrome__find,mcp__claude-in-chrome__form_input,mcp__claude-in-chrome__file_upload,mcp__claude-in-chrome__computer,mcp__claude-in-chrome__get_page_text,mcp__claude-in-chrome__browser_batch`.
 2. Create a new tab (`tabs_create_mcp`) and `navigate` to the URL. Remember the tab id; use only that tab.
-3. Read the page (`get_page_text`) for the company, role, location and description — you'll need them for
-   company-scoped answers and the report.
+3. Read the page once (`get_page_text`) and keep only the company, role, location, and anything the form will need
+   (in-office days, sponsorship policy). Don't read the posting again.
 4. If it's a posting rather than the form, click its "Apply" / "Apply for this job" button. If that opens a new tab or
    another site, follow it. If the posting is closed, stop: status `failed`, note "posting closed".
 5. Blockers: CAPTCHA, "verify you are human", a login or account-creation wall, or an email-verification step.
@@ -48,7 +55,9 @@ Matching options:
   States. Check the "No" reading first: "No, I am not authorized" contains "authorized".
 - Countries/states by name or common alias (US, USA, United States of America).
 - If no option clearly matches, treat it as unknown. Never pick the "closest" option for a fact.
-- EEO questions: per the profile's EEO section; otherwise the "decline / prefer not to say" option.
+- EEO questions: per the profile's EEO section; otherwise the "decline / prefer not to say" option. When the form
+  splits a group the profile names (e.g. Asian → East / South / Southeast), use a saved answer for the sub-group, or
+  treat it as unknown.
 
 ## 4. Fill
 
@@ -82,19 +91,22 @@ review page) is reached, everything known is filled and there are no validation 
 
 ## 7. Report (batch mode — your final message)
 
+Keep it short: one line per item, no prose.
+
 ```
-JOB: <Company> — <Role>
+JOB: <Company> — <Role> (<location>)
 URL: <application URL>
 TAB: <tab id>
 STATUS: ready | needs_answers | blocked | failed
 BLOCKER: <what the user must do, or —>
-FILLED:
-- <field label>: <value> (source: profile | answers | site)
-- Resume: <file name>
+FILLED: <label>=<value>; <label>=<value>; …  (mark values from answers.md or the site with *)
+RESUME: <file name> | not attached (<why>)
 UNKNOWN:
-- <field label> | <type> | required: yes/no | options: <a / b / c or —> | page: <n>
-NOTES: <anything odd: site pre-filled values you changed, fields you couldn't set, drafted text needed>
+- <label> | <type> | required | options: <a / b / c or —> | ref
+CONSENTS:
+- <short text> | <type> | required | ref
+NOTES: <only what the user must know: values you changed, fields you couldn't set, posting caveats>
 ```
 
-When the main agent sends you answers, fill them in the same tab, continue through the remaining pages, and return
-an updated report.
+When the main agent sends answers, fill them in the same tab, continue through the remaining pages, and reply with
+only what changed (`FILLED`, `UNKNOWN`, `CONSENTS`, `STATUS`).

@@ -10,6 +10,7 @@ in Chrome. No code to build. Design and invariants: [`docs/DESIGN.md`](docs/DESI
 plugin/.claude-plugin/plugin.json    plugin manifest (bump version on user-visible changes)
 plugin/skills/job-profile/           resume import, profile + answer editing; references/formats.md = file formats
 plugin/skills/job-apply/             single + parallel batch apply; references/fill-procedure.md = per-job procedure
+plugin/agents/job-filler.md          Sonnet subagent that fills one form in batch mode (never submits)
 docs/DESIGN.md                       why it's built this way, invariants, batch flow
 ```
 
