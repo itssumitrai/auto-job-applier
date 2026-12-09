@@ -12,6 +12,7 @@ Everything lives in plain files under `~/.job-apply/` (create it if missing). Pa
 | `profile.md`        | Facts about the user: contact, work authorization, preferences, résumé |
 | `answers.md`        | Answers to application questions the profile doesn't cover             |
 | `documents/`        | The resume (and cover letters) to upload to applications               |
+| `documents/tailored/` | Per-job tailored resumes (written by the `resume-tailor` skill)       |
 | `applications.md`   | Log of applications (written by the `job-apply` skill)                 |
 | `history/`          | A copy of `profile.md` / `answers.md` taken before every change         |
 

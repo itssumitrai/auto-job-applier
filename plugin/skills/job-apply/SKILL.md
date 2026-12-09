@@ -39,7 +39,13 @@ Uses the files written by the `job-profile` skill (`~/.job-apply/profile.md`, `a
 4. Call `tabs_context_mcp` once. Work only in tabs you create.
 5. Collect the URLs (from the message, a pasted list, or a file). Normalize them and drop duplicates. Check
    `applications.md`: for any URL already `submitted`, ask whether to apply again.
-6. **Batch only: ask the usual questions first.** Before starting subagents, check `answers.md` for answers most
+6. **Pick the resume for each job.** Look for `~/.job-apply/documents/tailored/*/tailoring.md` whose `URL:` is this
+   posting (formats.md, "Tailored resumes"). `Status: approved` → upload that PDF instead of the default resume.
+   `draft` → ask whether to finish reviewing it (`resume-tailor` skill) or use the default. None → offer once, for
+   all the jobs together: "Tailor your resume to these job descriptions first?" (default resume / tailor). If they
+   choose to tailor, run the `resume-tailor` skill for each job (each needs their review) before filling. Never
+   attach a tailored resume the user hasn't approved.
+7. **Batch only: ask the usual questions first.** Before starting subagents, check `answers.md` for answers most
    forms ask: how you heard about the job, 18 or older, worked for this company before, citizenship / export-control
    status, and in-office commute for the listed locations. Ask the missing ones in one `AskUserQuestion` call and save
    them, so subagents don't stop on them.
@@ -61,7 +67,7 @@ is unknown, ask the user right away (batched per form page), save the answer, fi
    finish. Prompt, filled in:
 
    > Fill (do not submit) <URL>. Procedure: `<absolute path of this skill's directory>/references/fill-procedure.md`,
-   > batch mode. Data: `~/.job-apply/` (read-only). Resume: `<absolute resume path>`.
+   > batch mode. Data: `~/.job-apply/` (read-only). Resume: `<absolute path of the resume picked for this job>`.
 
    Tell the user to leave the Claude tab group in Chrome open until the review: closing it loses every filled form.
 2. **Ask once.** Merge every subagent's `unknown` questions. Deduplicate by meaning across jobs (one answer for
@@ -79,12 +85,12 @@ is unknown, ask the user right away (batched per form page), save the answer, fi
 ## Review and submit
 
 1. For each ready job, show: company, role, tab, and a compact table of field → value (abbreviate long text; call
-   out anything you drafted, any "decline" choices and the attached resume file).
+   out anything you drafted, any "decline" choices and the attached resume file — say when it's a tailored one).
 2. Ask which to submit (`AskUserQuestion` multi-select of the ready jobs, plus "none"). The user may also ask for
    changes first — make them, then show that job again.
 3. For each approved job, switch to its tab, re-check that required fields are still filled, click the final submit
    button, and read the page to confirm success (a thank-you message or confirmation). If a CAPTCHA appears on
    submit, hand it to the user.
 4. Update `applications.md` for every job touched: `submitted`, `ready` (user chose not to submit yet — the tab stays
-   open), `blocked`, `skipped`, or `failed`, with a short note.
+   open), `blocked`, `skipped`, or `failed`, with a short note (add `tailored resume` when one was attached).
 5. End with a summary: submitted, waiting, blocked (and what's needed).

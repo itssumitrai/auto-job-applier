@@ -32,6 +32,7 @@ Trade-offs accepted: Claude Code only (not LLM-agnostic); no automated tests of 
 3. **No CAPTCHA, bot-check or login bypass.** Hand off to the user.
 4. **Sensitive identifiers are never stored**; EEO answers are opt-in.
 5. **Every profile/answer change is backed up** to `history/` before writing.
+6. **Tailored resumes never replace the original** and are attached only after the user approves them.
 
 ## Batch flow
 
@@ -52,3 +53,22 @@ Subagents only read the data files; the main agent is the only writer, so there 
 main session keeps the user's model for merging questions, consents and submits. Haiku isn't used: custom dropdowns,
 multi-step portals and the never-fabricate rule need more judgement than it reliably gives, and a wrong answer on a
 submitted application costs more than the tokens saved.
+
+## Resume tailoring (2026-12-08)
+
+`resume-tailor` writes a separate resume per job under `documents/tailored/<slug>/` so it can be uploaded with the
+same `/add-dir` grant. The aim is to pass ATS keyword filters and AI screeners **honestly**: use the job's own terms
+for what the user has really done, put the relevant evidence first, keep the file single-column and parseable.
+
+- **Sources only.** Original resume + `profile.md` + facts the user confirms when asked about gaps. A claims ledger
+  in `tailoring.md` maps each changed line to its source.
+- **Two independent checks**, each a subagent that didn't write the draft: `resume-screener` sees only the JD and the
+  rendered PDF (what an employer's system sees) and scores it; `resume-auditor` sees only the sources and the draft
+  and flags anything unsupported, overstated or changed. Screener gaps are fixed only by rewording supported facts;
+  auditor findings are always fixed or taken to the user. At most two revision rounds.
+- **Rendering** is Markdown → HTML (pandoc, or written by hand) → PDF with headless Chrome, which every Claude in
+  Chrome user already has. No Python packages.
+- **job-apply** attaches the approved tailored PDF for a matching URL and offers to tailor when none exists.
+
+Next: have `job-apply` read the posting's description while opening the form and suggest tailoring by default when
+the screener score of the original resume against it is low.

@@ -1,0 +1,120 @@
+---
+name: resume-tailor
+description: Make a one-off copy of the user's resume tailored to a specific job description, so it passes automated (ATS / AI) screening, without inventing anything. Reads the job posting (URL or pasted text) and the user's resume and profile in ~/.job-apply/, asks about any gaps, writes an ATS-safe PDF under ~/.job-apply/documents/tailored/, runs an independent screening check and a fabrication audit, and asks the user to approve it. The original resume is never changed. Use when the user asks to tailor, cater, target or optimize their resume for a job, or when job-apply offers to tailor before applying.
+---
+
+# Tailor a resume to one job
+
+Makes a **separate** resume for one job. The original resume and `profile.md` are never changed by this skill.
+Data files are described in the `job-profile` skill's `references/formats.md` (section "Tailored resumes").
+Rules for what may change and how the file must look: [references/tailoring-rules.md](references/tailoring-rules.md).
+Read it before drafting.
+
+## Rules
+
+1. **Never fabricate.** Every claim in the tailored resume must be backed by the original resume, `profile.md`, or
+   something the user said in this conversation. No new skills, tools, numbers, scope, titles, employers or dates.
+   Rewording is allowed only when the source already says the same thing (see the rules file). When unsure, ask.
+2. **Ask, don't guess.** If the job asks for something the resume only hints at, or doesn't mention, ask the user
+   whether and how they've done it. Use only what they confirm, in their terms.
+3. **Independent verification.** Every draft is checked by two subagents that didn't write it: a screener (sees only
+   the job description and the rendered file, like an ATS) and an auditor (checks every claim against the sources).
+4. **The user approves the final file.** Nothing is marked `approved` or attached to an application until they say so.
+5. **Original stays untouched.** Write only inside `~/.job-apply/documents/tailored/<slug>/`. New facts the user
+   gives may be saved to `profile.md` only with their OK, through the `job-profile` rules (backup first).
+
+## Steps
+
+### 1. Get the job description
+
+- URL: open it in Chrome with Claude in Chrome (`tabs_create_mcp`, `navigate`, `get_page_text`) — most career sites
+  render with JavaScript, so a plain fetch often returns nothing. Close the tab afterwards unless `job-apply` is about
+  to use it. Pasted text: use it as given.
+- Keep company, role, location, and the full text of the description, responsibilities, minimum and preferred
+  qualifications. Drop benefits/EEO boilerplate.
+- `slug` = `<company>-<role>` in lowercase-kebab, short (e.g. `apple-frontend-architect-ai-experiences`). If the
+  folder already exists for the same URL, ask whether to revise it or start over.
+- `mkdir -p ~/.job-apply/documents/tailored/<slug>` and save the text to `jd.md` there (format in formats.md).
+
+### 2. Read the sources
+
+Read fresh: the default resume from `profile.md` → `## Documents` (the original file in `documents/`) and
+`profile.md` itself. The original resume's wording is the primary source; `profile.md` adds facts the user gave
+later. If they disagree (e.g. different dates), ask which is right.
+
+### 3. Match requirements to evidence
+
+List every requirement and keyword from the job (hard skills, tools, frameworks, methods, domain terms, seniority,
+education, the job title itself). Mark each **must** (minimum/required) or **nice** (preferred). For each, find the
+evidence and grade it:
+
+- **strong** — the sources state it (same thing, maybe other words: "A11y" = accessibility).
+- **partial** — related evidence exists but doesn't clearly cover it (e.g. "SvelteKit" vs "server-side rendering").
+- **none** — nothing in the sources.
+
+### 4. Ask about gaps
+
+Ask the user about every **must** that is partial or none, and the **nice** ones that are partial or likely true
+(the tooling they use daily, the levels they've worked at). Batch the questions (`AskUserQuestion`, up to 4 per call,
+multi-select where several can be true; "Other" lets them add specifics). Ask for specifics you would need to write
+it honestly: where, what, how big. Also ask about anything you noticed that's ambiguous in the sources.
+
+Record each answer under "User-supplied facts" in `tailoring.md`. Gaps the user can't confirm stay gaps — never cover
+them with vague wording that implies experience. At the end, offer once to save the new facts to `profile.md`.
+
+### 5. Draft
+
+Write `resume.md` following [references/tailoring-rules.md](references/tailoring-rules.md): ATS-safe structure,
+the job's exact terms wherever the evidence supports them, most relevant bullets first, summary and skills aimed at
+this job. Fill `tailoring.md`: requirements table, claims ledger (every changed or added line → its source), and the
+changes list.
+
+### 6. Render
+
+From the skill's directory (`<skill>` below), in `~/.job-apply/documents/tailored/<slug>/`:
+
+1. HTML: `pandoc resume.md -f markdown -t html5 -s -H "<skill>/references/resume-style.html" --metadata pagetitle="<Full Name> — Resume" -o resume.html`.
+   Without pandoc, write `resume.html` yourself: the same structure as plain semantic HTML (`h1`, `h2`, `h3`, `p`,
+   `ul`), with the `<style>` from `resume-style.html` in `<head>`.
+2. PDF with headless Chrome (macOS path shown; on Linux `google-chrome` or `chromium`):
+   `"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new --disable-gpu --no-pdf-header-footer --print-to-pdf="<First>_<Last>_Resume_<Company>.pdf" "file://$PWD/resume.html"`.
+   No Chrome: ask the user to print `resume.html` to PDF from a browser.
+3. Optional DOCX for sites that prefer Word: `pandoc resume.md -o "<First>_<Last>_Resume_<Company>.docx"`.
+4. Read the PDF back (Read tool): text selectable, page count (≤ 2), nothing cut off, reading order right.
+
+### 7. Verify (independent)
+
+Start both in one message so they run in parallel, with the `Agent` tool:
+
+- `subagent_type: "auto-job-applier:resume-screener"` — prompt: `Screen <abs PDF path> against <abs jd.md path>.`
+- `subagent_type: "auto-job-applier:resume-auditor"` — prompt: `Audit <abs resume.md path>. Original resume: <abs path>. Profile: <abs profile.md path>. User-supplied facts: <abs tailoring.md path> (section "User-supplied facts" only).`
+
+If those agent types aren't available, use `general-purpose` with the same prompts plus the content of
+`plugin/agents/resume-screener.md` / `resume-auditor.md` as instructions. Don't tell them what you changed or why.
+
+Then:
+
+- **Auditor** — every `UNSUPPORTED` or `OVERSTATED` line gets fixed: back to the source wording, or removed, or asked
+  about. Never argue a finding away; if you think it's wrong, ask the user.
+- **Screener** — for each missing or weak requirement: if the sources support it, revise the wording or placement;
+  if not, it's a real gap: leave it and list it for the user.
+- Re-render and re-run the agent(s) whose input changed. At most 2 revision rounds; then stop and report.
+
+Record both final results in `tailoring.md`.
+
+### 8. User review
+
+1. Open the PDF for the user (`open <pdf>` on macOS) and show, briefly:
+   - screening score and verdict, must-have coverage (e.g. 6/7), and the real gaps;
+   - what changed: summary rewritten, skills reordered/renamed, bullets reordered/reworded (before → after for each
+     reworded bullet), anything added from their answers, anything dropped;
+   - the audit result (should be clean).
+2. Ask: approve / request changes / discard. Apply changes, re-render, re-verify (step 7) if claims changed.
+3. On approval set `Status: approved` in `tailoring.md`. Tell them the original resume is unchanged and that
+   `job-apply` will attach this file for this job's URL.
+
+## Revising or reusing
+
+"Tailor my resume for <URL>" again → revise the existing folder (step 3 onward, keep earlier user answers).
+For a similar job at another company, start a new folder; earlier user-supplied facts can be reused only after
+saying which ones and getting an OK.

@@ -1,10 +1,13 @@
 # auto-job-applier
 
-A Claude Code plugin with two skills that apply to jobs for you, in your own Chrome, from a profile stored on your
+A Claude Code plugin with three skills that apply to jobs for you, in your own Chrome, from a profile stored on your
 machine. **Nothing is submitted until you say yes** for that job.
 
 - **`job-profile`**: imports your resume, asks the questions applications need (work authorization, sponsorship,
   salary, notice period, …), saves it all to `~/.job-apply/`, and edits it whenever you ask.
+- **`resume-tailor`**: makes a copy of your resume aimed at one job description, so ATS and AI screening see what
+  you've really done in the words the job uses. It asks about gaps instead of inventing, checks the result with an
+  independent screener and a fabrication audit, and only uses it once you approve. Your original resume is untouched.
 - **`job-apply`**: give it one job link or a list. It fills each application in Chrome, asks you in the terminal
   about anything it doesn't know (and remembers the answer), then shows you what it filled and asks before
   submitting. A list is filled in parallel, one tab per job.
@@ -53,6 +56,13 @@ For each job Claude fills the form, asks you about anything new, then shows a su
 With several links, all forms are filled in parallel, questions are asked once for all of them, and you choose which
 to submit from one list.
 
+**Tailor your resume to a job (optional):**
+
+> Tailor my resume for https://jobs.example.com/123
+
+You get a PDF in `~/.job-apply/documents/tailored/<company-role>/` with a screening score, the list of changes and
+any real gaps. Once you approve it, `job-apply` attaches it for that job. `job-apply` also offers to tailor first.
+
 **Change things any time:**
 
 > Add Kubernetes to my skills · My notice period is now 4 weeks · Show my saved answers · Import my new resume
@@ -65,7 +75,7 @@ Everything lives in `~/.job-apply/` as Markdown you can read and edit:
 | ----------------- | ------------------------------------------------------------ |
 | `profile.md`      | Contact, work authorization, preferences, experience, skills |
 | `answers.md`      | Answers you've given to application questions                |
-| `documents/`      | The resume that gets uploaded                                |
+| `documents/`      | The resume that gets uploaded; `tailored/` has per-job copies |
 | `applications.md` | Every application and its status                             |
 | `history/`        | A copy taken before every change                             |
 
