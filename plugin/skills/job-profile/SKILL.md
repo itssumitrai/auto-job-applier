@@ -1,6 +1,6 @@
 ---
 name: job-profile
-description: Set up and maintain the user's job-application profile stored locally in ~/job-apply/ — import a resume (PDF/DOCX), ask the follow-up questions applications need (work authorization, sponsorship, salary, notice period, …), show the profile, and edit it on request. Use when the user wants to set up for job applications, import or re-import a resume, see or change their profile or saved answers, or when the job-apply skill finds no profile.
+description: Set up and maintain the user's job-application profile stored locally in ~/job-apply/ — import a resume (PDF/DOCX), ask the follow-up questions applications need (work authorization, sponsorship, salary, notice period, …), show the profile, edit it on request, and make an updated version of the base resume itself (editable Word draft, then PDF). Use when the user wants to set up for job applications, import or re-import a resume, see or change their profile or saved answers, or when the job-apply skill finds no profile.
 ---
 
 # Job profile
@@ -14,6 +14,7 @@ described at the top of formats.md). Paths below are relative to it.
 | `answers.md`        | Answers to application questions the profile doesn't cover             |
 | `documents/`        | The resume (and cover letters) to upload to applications               |
 | `documents/tailored/` | Per-job tailored resumes (written by the `resume-tailor` skill)       |
+| `documents/base/`   | An updated base resume made on request (editable `.docx` + PDF)       |
 | `applications.md`   | Log of applications (written by the `job-apply` skill)                 |
 | `history/`          | A copy of `profile.md` / `answers.md` taken before every change         |
 | `.gitignore`        | Keeps backups and generated files out of git if the user versions it   |
@@ -64,6 +65,22 @@ file, and keep to it: the `job-apply` skill depends on it.
 2. Compare with the current `profile.md`: list what is new, changed and missing per section. Never drop or overwrite
    anything silently — the user may have edited it on purpose.
 3. Apply only what the user approves (backup first).
+
+## Update the base resume
+
+When the user wants their main resume itself updated (new facts, a role ended, skills added), make a new base resume
+rather than editing the original file, which is usually a PDF.
+
+1. Ask what goes in: only factual updates, or also general improvements the user has confirmed (e.g. in a
+   `resume-tailor` run's "User-supplied facts"), and whether to keep the header as is. Don't aim it at one job.
+2. Write `documents/base/resume.md` from the current default resume + `profile.md` + what the user confirmed, in the
+   structure and rules of the `resume-tailor` skill's `references/tailoring-rules.md` (header verbatim unless the
+   user changes it; never fabricate). Keep the original's wording wherever nothing changed.
+3. Make the editable draft, check it, let the user edit, and make the PDF on "ready", exactly as `resume-tailor`
+   steps 6–9 do, with these differences: files are `documents/base/<First>_<Last>_Resume.docx` / `.pdf`, there is no
+   screener (no job description), and only the auditor runs.
+4. On approval: back up `profile.md`, set `Resume (default):` to the new PDF (the old file stays in `documents/`),
+   and add any newly confirmed facts to the profile. Future tailoring starts from the new base resume.
 
 ## Show the profile
 
