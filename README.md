@@ -1,10 +1,13 @@
 # auto-job-applier
 
-A Claude Code plugin with four skills that apply to jobs for you, in your own Chrome, from a profile stored on your
+A Claude Code plugin with five skills that apply to jobs for you, in your own Chrome, from a profile stored on your
 machine. **Nothing is submitted until you say yes** for that job.
 
 - **`job-profile`**: imports your resume, asks the questions applications need (work authorization, sponsorship,
   salary, notice period, …), saves it all to `~/job-apply/`, and edits it whenever you ask.
+- **`job-hunt`**: all of it for one company. It finds the jobs that fit, asks you which to pursue and about
+  anything unclear in their descriptions, checks whether your resume would pass each one's screening, tailors it
+  where that helps (you review every change right in the terminal), then applies with the right resume for each job.
 - **`job-search`**: give it a company (or its careers page, filters and all). It reads every open job on every
   results page, keeps the ones in the San Francisco Bay Area, compares each description with your profile, and saves
   the matching job links with their descriptions for `job-apply`. It never applies by itself.
@@ -53,6 +56,12 @@ resume. If you say yes, it adds that folder to `permissions.additionalDirectorie
 For each job Claude fills the form, asks you about anything new, then shows a summary and asks whether to submit.
 With several links, all forms are filled in parallel, questions are asked once for all of them, and you choose which
 to submit from one list.
+
+**Do it all for one company:**
+
+> Run a job hunt for ServiceNow
+
+You choose the jobs, answer what's unclear, approve each tailored resume and each submit; Claude does the rest.
 
 **Find the jobs that fit you at a company:**
 

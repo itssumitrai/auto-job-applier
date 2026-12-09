@@ -41,8 +41,8 @@ Uses the files written by the `job-profile` skill (`~/job-apply/profile.md`, `an
 6. **Pick the resume for each job.** Look for `~/job-apply/documents/tailored/*/tailoring.md` whose `URL:` is this
    posting (formats.md, "Tailored resumes"). `Status: approved` → upload that PDF instead of the default resume (if its `.docx` is newer than the PDF, ask
    whether to re-make the PDF first).
-   `draft` → ask whether to finish reviewing it (`resume-tailor` skill) or use the default. None → offer once, for
-   all the jobs together: "Tailor your resume to these job descriptions first?" (default resume / tailor). If they
+   `draft` → ask whether to finish reviewing it (`resume-tailor` skill) or use the default. None → (skip this offer
+   when `job-hunt` already decided which jobs to tailor) offer once, for all the jobs together: "Tailor your resume to these job descriptions first?" (default resume / tailor). If they
    choose to tailor, run the `resume-tailor` skill for each job (each needs their review) before filling. Never
    attach a tailored resume the user hasn't approved.
 7. **Batch only: ask the usual questions first.** Before starting subagents, check `answers.md` for answers most

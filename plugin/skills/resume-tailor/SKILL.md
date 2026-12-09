@@ -136,6 +136,15 @@ Record both final results in `tailoring.md`.
 3. Changes they ask you for: run `find-edits.sh` first; if they've edited, read those back (step 9.1–9.2) so nothing
    is lost. Then edit `resume.md`, regenerate the DOCX, and re-verify if claims changed.
 
+**Inline review** (when `job-hunt` runs this skill, or the user asks to review here): don't open the DOCX. Show
+every change in the terminal — the new summary in full, skills before → after, each reworded bullet before → after,
+moved / dropped / added bullets, plus the score, real gaps and audit result — then ask (`AskUserQuestion`):
+**Approve** / **Change something** (they say what; edit, re-verify if claims changed, show only what changed, ask
+again) / **Edit the Word file myself** (open it and continue with point 2) / **Use my default resume instead**
+(`Status: discarded`). On **Approve**, run step 9 with the approved text: no edits to find, so skip 9.1–9.3, make the
+PDF, read it back, and if it is ≤ 2 pages with nothing cut off set `Status: approved` without asking a second time
+(say so). If the PDF needs changes to fit (exit 5), show them and ask again.
+
 ### 9. Ready: make the PDF
 
 1. **Find their edits:** `<scripts>/find-edits.sh <docx> resume.md`. Word saves in place (`edited-in-place`);

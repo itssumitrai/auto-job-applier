@@ -95,6 +95,7 @@ one reason each, then the title-screen counts. Mark jobs that weren't in the pre
 **new**.
 
 Tell the user: listed / in area / screened / read / matches / possible, then the match table (role, location, fit
-reason, URL). Offer the next step in one question: apply to the matches (`job-apply` with
+reason, URL). When `job-hunt` runs this skill, stop here; it takes over. Otherwise offer the next step in one
+question (or `job-hunt` for all of it): apply to the matches (`job-apply` with
 `<folder>/results.md`), include the possible ones, or tailor the resume for some first (`resume-tailor` can reuse the
 saved `jds/` file). Close the browser tabs you opened.
