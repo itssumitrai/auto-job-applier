@@ -20,7 +20,7 @@ means stop and tell the user the message.
 | `backup.sh <file> [label]` | copies a file to `history/` before you change it; prints the backup path |
 | `resume-docx.sh <md> <docx>` | editable Word draft with the ATS-safe styles |
 | `resume-pdf.sh <md> <pdf> "<Full Name>"` | PDF via pandoc + headless Chrome; prints `pages:` |
-| `find-edits.sh <docx> <resume.md>` | where the user saved edits (draft changed, or newer `.pages`/`.docx` in Documents/Downloads/Desktop) |
+| `find-edits.sh <docx> <resume.md>` | where the user saved edits: draft text differs from `resume.md`, or a newer `.pages`/`.docx` in Documents/Downloads/Desktop |
 | `read-edits.sh <docx-or-pages> <out.md> <resume.md>` | reads edits back to Markdown (exports `.pages` via Pages), repairs headings/bullets without changing words, reports bullet-count differences |
 
 ## Rules
