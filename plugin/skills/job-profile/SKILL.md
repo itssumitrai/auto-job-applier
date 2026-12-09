@@ -5,8 +5,9 @@ description: Set up and maintain the user's job-application profile stored local
 
 # Job profile
 
-Everything lives in plain files under `~/job-apply/` (create it if missing; move `~/.job-apply/` from older versions as
-described at the top of formats.md). Paths below are relative to it.
+Everything lives in plain files under `~/job-apply/`. Run `../../scripts/init-data-dir.sh` (from this skill's
+directory; the plugin's scripts are described in the `resume-tailor` skill) before reading or writing: it creates
+the folder and moves `~/.job-apply/` from older versions. Paths below are relative to `~/job-apply/`.
 
 | File                | What it holds                                                           |
 | ------------------- | ----------------------------------------------------------------------- |
@@ -27,8 +28,8 @@ file, and keep to it: the `job-apply` skill depends on it.
 1. **Never invent facts.** Copy what the resume says; use what the user tells you. Anything missing stays empty
    (`—`) until the user supplies it. Don't polish, reword or "improve" employers, titles, dates or bullet points.
 2. **Read the files fresh** every time you need them; the user may have edited them by hand.
-3. **Back up before writing.** Before any change to `profile.md` or `answers.md`, copy it to
-   `history/<name>-<YYYYMMDD-HHMMSS>.md`.
+3. **Back up before writing.** Before any change to `profile.md` or `answers.md`, run
+   `../../scripts/backup.sh <file>` (it copies to `history/<name>-<YYYYMMDD-HHMMSS>.md`). Every time, first.
 4. **Show, then write.** For every change, show the user what will change (a short before → after list) and write
    only what they approve. Small edits the user dictated exactly ("change my phone to …") need no extra confirmation.
 5. **Never store sensitive identifiers:** SSN / national ID, date of birth, passport numbers, bank or card details.
@@ -42,8 +43,7 @@ file, and keep to it: the `job-apply` skill depends on it.
 
 1. **Get the resume.** Ask for the file path (PDF or DOCX). Accept `~` paths and drag-and-dropped paths (strip
    quotes and escaped spaces).
-2. **Store it.** `mkdir -p ~/job-apply/documents ~/job-apply/history`, write `~/job-apply/.gitignore` (formats.md) if
-   missing, then copy the file into `documents/` keeping
+2. **Store it.** After `init-data-dir.sh`, copy the file into `documents/` keeping
    its name. That copy is what gets uploaded to applications.
 3. **Read it.** PDF: read the file directly. DOCX: `textutil -convert txt -stdout "<file>"` on macOS, or
    `pandoc -t plain "<file>"`. If text can't be extracted (e.g. a scanned image), say so and ask for another format.
