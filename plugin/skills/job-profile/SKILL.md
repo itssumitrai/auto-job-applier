@@ -1,11 +1,12 @@
 ---
 name: job-profile
-description: Set up and maintain the user's job-application profile stored locally in ~/.job-apply/ — import a resume (PDF/DOCX), ask the follow-up questions applications need (work authorization, sponsorship, salary, notice period, …), show the profile, and edit it on request. Use when the user wants to set up for job applications, import or re-import a resume, see or change their profile or saved answers, or when the job-apply skill finds no profile.
+description: Set up and maintain the user's job-application profile stored locally in ~/job-apply/ — import a resume (PDF/DOCX), ask the follow-up questions applications need (work authorization, sponsorship, salary, notice period, …), show the profile, and edit it on request. Use when the user wants to set up for job applications, import or re-import a resume, see or change their profile or saved answers, or when the job-apply skill finds no profile.
 ---
 
 # Job profile
 
-Everything lives in plain files under `~/.job-apply/` (create it if missing). Paths below are relative to it.
+Everything lives in plain files under `~/job-apply/` (create it if missing; move `~/.job-apply/` from older versions as
+described at the top of formats.md). Paths below are relative to it.
 
 | File                | What it holds                                                           |
 | ------------------- | ----------------------------------------------------------------------- |
@@ -15,6 +16,7 @@ Everything lives in plain files under `~/.job-apply/` (create it if missing). Pa
 | `documents/tailored/` | Per-job tailored resumes (written by the `resume-tailor` skill)       |
 | `applications.md`   | Log of applications (written by the `job-apply` skill)                 |
 | `history/`          | A copy of `profile.md` / `answers.md` taken before every change         |
+| `.gitignore`        | Keeps backups and generated files out of git if the user versions it   |
 
 The exact file formats are in [references/formats.md](references/formats.md) — read it before creating or editing a
 file, and keep to it: the `job-apply` skill depends on it.
@@ -39,7 +41,8 @@ file, and keep to it: the `job-apply` skill depends on it.
 
 1. **Get the resume.** Ask for the file path (PDF or DOCX). Accept `~` paths and drag-and-dropped paths (strip
    quotes and escaped spaces).
-2. **Store it.** `mkdir -p ~/.job-apply/documents ~/.job-apply/history`, then copy the file into `documents/` keeping
+2. **Store it.** `mkdir -p ~/job-apply/documents ~/job-apply/history`, write `~/job-apply/.gitignore` (formats.md) if
+   missing, then copy the file into `documents/` keeping
    its name. That copy is what gets uploaded to applications.
 3. **Read it.** PDF: read the file directly. DOCX: `textutil -convert txt -stdout "<file>"` on macOS, or
    `pandoc -t plain "<file>"`. If text can't be extracted (e.g. a scanned image), say so and ask for another format.
@@ -53,9 +56,9 @@ file, and keep to it: the `job-apply` skill depends on it.
 7. **Write** `profile.md` (and an empty `answers.md` with its header) and tell the user where it is and that they
    can edit it by hand or just ask you.
 8. **Grant upload access.** Claude in Chrome only uploads files from folders this session may read, so the resume
-   upload is refused until `~/.job-apply/documents` is one of them. If the environment info doesn't already list it
-   as a working directory, ask the user to type `/add-dir ~/.job-apply/documents` at the prompt (a slash command, not
-   `! …` in the shell). For every project, they can instead add `"~/.job-apply/documents"` to
+   upload is refused until `~/job-apply/documents` is one of them. If the environment info doesn't already list it
+   as a working directory, ask the user to type `/add-dir ~/job-apply/documents` at the prompt (a slash command, not
+   `! …` in the shell). For every project, they can instead add `"~/job-apply/documents"` to
    `permissions.additionalDirectories` in `~/.claude/settings.json` themselves. Never copy the resume somewhere else
    to get around this.
 
@@ -68,7 +71,7 @@ file, and keep to it: the `job-apply` skill depends on it.
 
 ## Show the profile
 
-Print a compact overview, or only the section asked for. Mention `~/.job-apply/profile.md` so they know where it lives.
+Print a compact overview, or only the section asked for. Mention `~/job-apply/profile.md` so they know where it lives.
 
 ## Edit on request
 

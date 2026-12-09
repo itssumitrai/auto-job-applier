@@ -1,4 +1,19 @@
-# File formats in `~/.job-apply/`
+# File formats in `~/job-apply/`
+
+The folder is visible on purpose (not a dot-folder), so the user can find it in Finder.
+
+**Older versions used `~/.job-apply/`.** Before reading or writing, if `~/job-apply/` doesn't exist but
+`~/.job-apply/` does, tell the user and move it: `mv ~/.job-apply ~/job-apply`. Resume uploads then need
+`/add-dir ~/job-apply/documents` (and any `~/.job-apply/documents` entry in their settings updated by them).
+
+`.gitignore` (written at set-up, so the folder can be put under git without committing generated or backup files):
+
+```
+history/
+documents/tailored/*/resume.html
+documents/tailored/*/*.pdf
+documents/tailored/*/*.docx
+```
 
 Plain Markdown so the user can read and edit it. Keep headings and field names exactly as below; both skills rely on
 them. Empty values are written as `—`.

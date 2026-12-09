@@ -1,11 +1,11 @@
 ---
 name: job-apply
-description: Apply to jobs in the user's own Chrome (via Claude in Chrome) using their local profile in ~/.job-apply/ — one URL, or a batch of URLs filled in parallel. Fills the form, asks the user in the terminal for anything unknown (and saves the answer), then asks for confirmation before submitting. Use when the user gives job or application links and wants to apply, or asks to batch-apply.
+description: Apply to jobs in the user's own Chrome (via Claude in Chrome) using their local profile in ~/job-apply/ — one URL, or a batch of URLs filled in parallel. Fills the form, asks the user in the terminal for anything unknown (and saves the answer), then asks for confirmation before submitting. Use when the user gives job or application links and wants to apply, or asks to batch-apply.
 ---
 
 # Apply to jobs
 
-Uses the files written by the `job-profile` skill (`~/.job-apply/profile.md`, `answers.md`, `documents/`,
+Uses the files written by the `job-profile` skill (`~/job-apply/profile.md`, `answers.md`, `documents/`,
 `applications.md`; formats in that skill's `references/formats.md`) and the Claude in Chrome browser tools.
 
 ## Rules
@@ -27,19 +27,20 @@ Uses the files written by the `job-profile` skill (`~/.job-apply/profile.md`, `a
 
 ## Before you start
 
-1. If `~/.job-apply/profile.md` doesn't exist, run the `job-profile` set-up first, then continue.
+1. If only `~/.job-apply/` exists (older versions), move it as described at the top of the `job-profile` skill's
+   formats.md. If `~/job-apply/profile.md` doesn't exist, run the `job-profile` set-up first, then continue.
 2. Load the browser tools in one `ToolSearch` call:
    `select:mcp__claude-in-chrome__tabs_context_mcp,mcp__claude-in-chrome__tabs_create_mcp,mcp__claude-in-chrome__navigate,mcp__claude-in-chrome__read_page,mcp__claude-in-chrome__find,mcp__claude-in-chrome__form_input,mcp__claude-in-chrome__file_upload,mcp__claude-in-chrome__computer,mcp__claude-in-chrome__get_page_text,mcp__claude-in-chrome__browser_batch`.
    If they don't exist, tell the user to install/enable the Claude in Chrome extension and stop.
-3. **Check upload access before filling anything.** Resume uploads are refused unless `~/.job-apply/documents` is a
+3. **Check upload access before filling anything.** Resume uploads are refused unless `~/job-apply/documents` is a
    folder this session may read. If the environment info doesn't list it as a working directory, ask the user to type
-   `/add-dir ~/.job-apply/documents` at the prompt (a slash command, not `! …` in the shell), and wait until they
-   have. For all projects at once, they can add `"~/.job-apply/documents"` to `permissions.additionalDirectories`
+   `/add-dir ~/job-apply/documents` at the prompt (a slash command, not `! …` in the shell), and wait until they
+   have. For all projects at once, they can add `"~/job-apply/documents"` to `permissions.additionalDirectories`
    in `~/.claude/settings.json` themselves. Never copy the resume elsewhere to work around it.
 4. Call `tabs_context_mcp` once. Work only in tabs you create.
 5. Collect the URLs (from the message, a pasted list, or a file). Normalize them and drop duplicates. Check
    `applications.md`: for any URL already `submitted`, ask whether to apply again.
-6. **Pick the resume for each job.** Look for `~/.job-apply/documents/tailored/*/tailoring.md` whose `URL:` is this
+6. **Pick the resume for each job.** Look for `~/job-apply/documents/tailored/*/tailoring.md` whose `URL:` is this
    posting (formats.md, "Tailored resumes"). `Status: approved` → upload that PDF instead of the default resume.
    `draft` → ask whether to finish reviewing it (`resume-tailor` skill) or use the default. None → offer once, for
    all the jobs together: "Tailor your resume to these job descriptions first?" (default resume / tailor). If they
@@ -67,7 +68,7 @@ is unknown, ask the user right away (batched per form page), save the answer, fi
    finish. Prompt, filled in:
 
    > Fill (do not submit) <URL>. Procedure: `<absolute path of this skill's directory>/references/fill-procedure.md`,
-   > batch mode. Data: `~/.job-apply/` (read-only). Resume: `<absolute path of the resume picked for this job>`.
+   > batch mode. Data: `~/job-apply/` (read-only). Resume: `<absolute path of the resume picked for this job>`.
 
    Tell the user to leave the Claude tab group in Chrome open until the review: closing it loses every filled form.
 2. **Ask once.** Merge every subagent's `unknown` questions. Deduplicate by meaning across jobs (one answer for

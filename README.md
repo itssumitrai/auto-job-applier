@@ -4,7 +4,7 @@ A Claude Code plugin with three skills that apply to jobs for you, in your own C
 machine. **Nothing is submitted until you say yes** for that job.
 
 - **`job-profile`**: imports your resume, asks the questions applications need (work authorization, sponsorship,
-  salary, notice period, …), saves it all to `~/.job-apply/`, and edits it whenever you ask.
+  salary, notice period, …), saves it all to `~/job-apply/`, and edits it whenever you ask.
 - **`resume-tailor`**: makes a copy of your resume aimed at one job description, so ATS and AI screening see what
   you've really done in the words the job uses. It asks about gaps instead of inventing, checks the result with an
   independent screener and a fabrication audit, and only uses it once you approve. Your original resume is untouched.
@@ -40,10 +40,10 @@ Claude imports it, shows you what it found, asks a few follow-up questions and s
 Then let Claude in Chrome upload your resume by giving the session access to its folder:
 
 ```text
-/add-dir ~/.job-apply/documents
+/add-dir ~/job-apply/documents
 ```
 
-To allow it in every project, add `"~/.job-apply/documents"` to `permissions.additionalDirectories` in
+To allow it in every project, add `"~/job-apply/documents"` to `permissions.additionalDirectories` in
 `~/.claude/settings.json`. Without this, Chrome refuses the resume upload.
 
 **Apply:**
@@ -60,7 +60,7 @@ to submit from one list.
 
 > Tailor my resume for https://jobs.example.com/123
 
-You get a PDF in `~/.job-apply/documents/tailored/<company-role>/` with a screening score, the list of changes and
+You get a PDF in `~/job-apply/documents/tailored/<company-role>/` with a screening score, the list of changes and
 any real gaps. Once you approve it, `job-apply` attaches it for that job. `job-apply` also offers to tailor first.
 
 **Change things any time:**
@@ -69,7 +69,7 @@ any real gaps. Once you approve it, `job-apply` attaches it for that job. `job-a
 
 ## Your data
 
-Everything lives in `~/.job-apply/` as Markdown you can read and edit:
+Everything lives in `~/job-apply/` as Markdown you can read and edit:
 
 | File              | Contents                                                     |
 | ----------------- | ------------------------------------------------------------ |

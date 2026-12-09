@@ -27,7 +27,7 @@ then `/reload-plugins` after edits.
 ## Rules for changes
 
 - `references/formats.md` is the contract between the skills. Change every skill that uses it when it changes, and keep old
-  files readable (users' `~/.job-apply/` already exists).
+  files readable (users' `~/job-apply/` already exists).
 - Keep the invariants in `docs/DESIGN.md`: never fabricate (tailoring included), explicit yes per submit, no CAPTCHA/login bypass, no
   sensitive identifiers stored, back up before writing.
 - Skill text: imperative, specific, short. Put long procedures in `references/` and link them.

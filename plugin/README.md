@@ -2,7 +2,7 @@
 
 Three skills for Claude Code:
 
-- `job-profile`: import a resume and keep a local profile in `~/.job-apply/`.
+- `job-profile`: import a resume and keep a local profile in `~/job-apply/`.
 - `resume-tailor`: tailor a copy of your resume to one job description, verified against your real experience.
 - `job-apply`: apply to one job or a batch in your own Chrome via Claude in Chrome; every submit is confirmed by you.
 
