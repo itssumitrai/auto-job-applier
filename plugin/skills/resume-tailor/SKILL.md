@@ -12,15 +12,17 @@ Read it before drafting.
 
 ## Rules
 
-1. **Never fabricate.** Every claim in the tailored resume must be backed by the original resume, `profile.md`, or
+1. **Keep the header.** Name, headline / role line, location and contact stay exactly as in the original resume.
+   Tailoring starts at the summary.
+2. **Never fabricate.** Every claim in the tailored resume must be backed by the original resume, `profile.md`, or
    something the user said in this conversation. No new skills, tools, numbers, scope, titles, employers or dates.
    Rewording is allowed only when the source already says the same thing (see the rules file). When unsure, ask.
-2. **Ask, don't guess.** If the job asks for something the resume only hints at, or doesn't mention, ask the user
+3. **Ask, don't guess.** If the job asks for something the resume only hints at, or doesn't mention, ask the user
    whether and how they've done it. Use only what they confirm, in their terms.
-3. **Independent verification.** Every draft is checked by two subagents that didn't write it: a screener (sees only
+4. **Independent verification.** Every draft is checked by two subagents that didn't write it: a screener (sees only
    the job description and the rendered file, like an ATS) and an auditor (checks every claim against the sources).
-4. **The user approves the final file.** Nothing is marked `approved` or attached to an application until they say so.
-5. **Original stays untouched.** Write only inside `~/job-apply/documents/tailored/<slug>/`. New facts the user
+5. **The user approves the final file.** Nothing is marked `approved` or attached to an application until they say so.
+6. **Original stays untouched.** Write only inside `~/job-apply/documents/tailored/<slug>/`. New facts the user
    gives may be saved to `profile.md` only with their OK, through the `job-profile` rules (backup first).
 
 ## Steps

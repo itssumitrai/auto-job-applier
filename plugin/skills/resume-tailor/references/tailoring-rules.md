@@ -9,16 +9,20 @@
 | Add the full form next to an acronym, or the acronym next to a full form                     | "Content Security Policy (CSP)"                                                                 |
 | Split a bullet, or merge two, keeping every fact                                              | —                                                                                               |
 | Tighten wording, fix grammar, lead with the outcome the source states                         | "Drove 50% reduction in bundle size …" moved to the start of the bullet                         |
-| Rewrite the summary and headline from facts in the sources                                    | Headline "Frontend Architect" when the source says "FE architect"                               |
+| Rewrite the summary from facts in the sources                                                 | Lead with the focus areas this job cares about                                                  |
 | Regroup or rename skill categories; drop skills irrelevant to this job                        | "AI-Assisted Engineering" category built from listed AI tools                                   |
 | Add facts the user confirmed in this conversation, in their terms                             | A side project the user named, with what they said it does                                      |
 | Drop or shorten old, irrelevant bullets to keep to 2 pages                                    | —                                                                                               |
 
 ## What must not change
 
+- **The header (front section), word for word:** name, headline / current role line, location, phone, email and any
+  links exactly as the original resume shows them. Don't retarget the headline to the job title ("Frontend
+  Architect"), don't add links or details the original header doesn't have, don't drop any. Only its layout may
+  become single-column lines (below). The summary keeps the original's self-description too ("Strategic Technical
+  Leader" stays that, not the job's title).
 - **Facts:** employers, job titles as held, dates, locations, degrees, schools, grades, numbers and percentages.
-  Job titles stay exactly as in the source (they're checked in background checks); the headline may describe the
-  role the source supports, the title lines may not.
+  Job titles stay exactly as in the source (they're checked in background checks).
 - **No new skills, tools, languages, frameworks or certifications** unless the user confirmed them.
 - **No inflated scope or ownership:** "contributed" doesn't become "led", "a team" doesn't become "the org", one
   product doesn't become "multiple", "used" doesn't become "expert". Don't add a metric, scale or audience that the
@@ -32,7 +36,7 @@ When a keyword can only be added by stretching a fact, leave it out and report i
 
 ## Claims ledger
 
-In `tailoring.md`, one row per line that differs from the original (summary sentences, headline, skills lines,
+In `tailoring.md`, one row per line that differs from the original (summary sentences, skills lines,
 every reworded/added bullet):
 
 | Tailored line (short) | Source | Change |
@@ -50,15 +54,13 @@ extracted text. So:
   (contact info in headers/footers is often dropped). Plain `-` bullets.
 - **Standard headings, exactly:** `Summary`, `Skills`, `Experience`, `Projects` (only if any), `Education`,
   `Certifications` (only if any).
-- **Contact line** in the body under the name: city/state, phone, email, LinkedIn, GitHub/website (as in the profile).
+- **Header** in the body, not in a page header: the original resume's header lines, verbatim, in its order.
 - **Each role:** title line (`### <Title as held>`), then `**<Employer>** · <Location> · <Mon YYYY> – <Mon YYYY | Present>`,
   then bullets. Same date format everywhere.
 - **Keywords:** use the job's exact phrase for every skill the user has (if the job says "TypeScript" and the resume
   says "TS", write "TypeScript"). Put the most important ones in the summary, the skills section, **and** in a bullet
   that shows them used — ATS and AI screeners weight skills shown in experience over bare lists. Use each acronym in
   its full form once.
-- **Headline:** the target job title when the sources support it (it's the strongest single match signal); otherwise
-  the user's closest real title.
 - **Length:** 1 page under ~8 years of experience, at most 2 otherwise. Bullets one to two lines, starting with a
   verb.
 - **File:** text-based PDF (selectable text), named `<First>_<Last>_Resume_<Company>.pdf`; standard fonts.
@@ -68,7 +70,9 @@ extracted text. So:
 ```markdown
 # Jane Doe
 
-Frontend Architect · San Jose, CA · +1 555 010 0000 · jane@example.com · linkedin.com/in/janedoe · github.com/janedoe
+**Senior Software Engineer** at Acme Corp
+
+San Jose, CA · +1 555 010 0000 · jane@example.com
 
 ## Summary
 
@@ -92,4 +96,5 @@ Two to four sentences: years of experience, focus areas in the job's words, one 
 - **B.S. Computer Science** · State University
 ```
 
-Line breaks inside the contact line aren't needed; the style sheet keeps everything plain and single-column.
+The header lines are copied from the original resume (here: headline line, then location and contact on one line,
+in the original's order); bold only where the original is bold.
