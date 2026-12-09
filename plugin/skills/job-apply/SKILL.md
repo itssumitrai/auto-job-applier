@@ -20,20 +20,20 @@ Uses the files written by the `job-profile` skill (`~/job-apply/profile.md`, `an
    saved.
 5. **EEO / self-identification:** follow the profile's EEO section; if it says not to share, choose "Decline to
    self-identify" (or the closest option).
-6. **Save what you learn.** Every new answer the user gives goes into `answers.md` (backup to `history/` first) with
+6. **Save what you learn.** Every new answer the user gives goes into `answers.md` (back it up first with the plugin's `scripts/backup.sh`) with
    scope `global` or `company: <Name>`, so it's never asked again.
 7. **Free-text answers you draft** (cover letter, "why us") are shown to the user and approved before use, then saved
    with `company` scope.
 
 ## Before you start
 
-1. If only `~/.job-apply/` exists (older versions), move it as described at the top of the `job-profile` skill's
-   formats.md. If `~/job-apply/profile.md` doesn't exist, run the `job-profile` set-up first, then continue.
+1. Run the plugin's `scripts/init-data-dir.sh` (`../../scripts/` from this skill's directory; it moves an old
+   `~/.job-apply/`). If `~/job-apply/profile.md` doesn't exist, run the `job-profile` set-up first, then continue.
 2. Load the browser tools in one `ToolSearch` call:
    `select:mcp__claude-in-chrome__tabs_context_mcp,mcp__claude-in-chrome__tabs_create_mcp,mcp__claude-in-chrome__navigate,mcp__claude-in-chrome__read_page,mcp__claude-in-chrome__find,mcp__claude-in-chrome__form_input,mcp__claude-in-chrome__file_upload,mcp__claude-in-chrome__computer,mcp__claude-in-chrome__get_page_text,mcp__claude-in-chrome__browser_batch`.
    If they don't exist, tell the user to install/enable the Claude in Chrome extension and stop.
 3. **Check upload access before filling anything.** Follow "Upload access" in the `job-profile` skill's
-   formats.md: if `~/job-apply/documents` isn't readable yet, ask once and add it to the user's settings yourself.
+   formats.md (`scripts/grant-upload-access.py --check`, then ask once and run it).
 4. Call `tabs_context_mcp` once. Work only in tabs you create.
 5. Collect the URLs (from the message, a pasted list, or a file). Normalize them and drop duplicates. Check
    `applications.md`: for any URL already `submitted`, ask whether to apply again.

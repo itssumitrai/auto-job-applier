@@ -80,3 +80,12 @@ for what the user has really done, put the relevant evidence first, keep the fil
 
 Next: have `job-apply` read the posting's description while opening the form and suggest tailoring by default when
 the screener score of the original resume against it is low.
+
+## Scripts (2026-12-09)
+
+Repeated mechanical steps moved from skill text into `plugin/scripts/`, shared by all three skills: creating and
+migrating the data folder, backups, granting upload access, making the Word draft and the PDF, and finding and
+reading back the user's edits (including Pages, which saves a separate `.pages` file and loses bullets on export).
+Retyped commands drifted between skills and were easy to get subtly wrong (a backup skipped, a Pages export to a
+folder its sandbox can't write). The scripts are covered by `tests/test_scripts.sh` in CI, with a made-up resume as
+the fixture. Judgement stays in the skills: what to change, what to ask, how to read the checks.

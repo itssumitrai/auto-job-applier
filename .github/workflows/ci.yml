@@ -18,3 +18,15 @@ jobs:
         run: |
           claude plugin validate .
           claude plugin validate plugin
+
+  scripts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq pandoc shellcheck
+      - name: Lint
+        run: |
+          shellcheck plugin/scripts/*.sh tests/*.sh
+          python3 -m py_compile plugin/scripts/*.py
+      - name: Test
+        run: bash tests/test_scripts.sh

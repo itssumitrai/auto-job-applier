@@ -10,6 +10,19 @@ Data files are described in the `job-profile` skill's `references/formats.md` (s
 Rules for what may change and how the file must look: [references/tailoring-rules.md](references/tailoring-rules.md).
 Read it before drafting.
 
+**Scripts.** Use the plugin's scripts for every mechanical step; don't retype their commands. `<scripts>` below is
+`../../scripts/` from this skill's directory (absolute path when calling). Each prints what it did; a non-zero exit
+means stop and tell the user the message.
+
+| Script | Does |
+| ------ | ---- |
+| `init-data-dir.sh` | creates `~/job-apply/` (moves an old `~/.job-apply/`), folders, `.gitignore` |
+| `backup.sh <file> [label]` | copies a file to `history/` before you change it; prints the backup path |
+| `resume-docx.sh <md> <docx>` | editable Word draft with the ATS-safe styles |
+| `resume-pdf.sh <md> <pdf> "<Full Name>"` | PDF via pandoc + headless Chrome; prints `pages:` |
+| `find-edits.sh <docx> <resume.md>` | where the user saved edits (draft changed, or newer `.pages`/`.docx` in Documents/Downloads/Desktop) |
+| `read-edits.sh <docx-or-pages> <out.md> <resume.md>` | reads edits back to Markdown (exports `.pages` via Pages), repairs headings/bullets without changing words, reports bullet-count differences |
+
 ## Rules
 
 1. **Keep the header.** Name, headline / role line, location and contact stay exactly as in the original resume.
@@ -36,7 +49,8 @@ Read it before drafting.
   qualifications. Drop benefits/EEO boilerplate.
 - `slug` = `<company>-<role>` in lowercase-kebab, short (e.g. `apple-frontend-architect-ai-experiences`). If the
   folder already exists for the same URL, ask whether to revise it or start over.
-- `mkdir -p ~/job-apply/documents/tailored/<slug>` and save the text to `jd.md` there (format in formats.md).
+- Run `<scripts>/init-data-dir.sh`, `mkdir -p ~/job-apply/documents/tailored/<slug>`, and save the text to `jd.md`
+  there (format in formats.md).
 
 ### 2. Read the sources
 
@@ -76,16 +90,16 @@ changes list.
 
 ### 6. Make the editable draft
 
-The user edits a Word file; the PDF is made only when they say it's ready (step 9). From the skill's directory
-(`<skill>` below), in `~/job-apply/documents/tailored/<slug>/`:
+The user edits a Word file; the PDF is made only when they say it's ready (step 9). In
+`~/job-apply/documents/tailored/<slug>/`:
 
-`pandoc resume.md -f markdown-smart -t docx --reference-doc="<skill>/references/resume-reference.docx" -o "<First>_<Last>_Resume_<Company>.docx"`
+`<scripts>/resume-docx.sh resume.md "<First>_<Last>_Resume_<Company>.docx"`
 
-The reference file gives the ATS-safe look (Arial, black, one column, real Heading styles). Without pandoc, tell the
-user, and have them edit `resume.md` in a text editor instead (same flow, skip the conversions).
+Without pandoc (exit 2), tell the user (`brew install pandoc`), or have them edit `resume.md` in a text editor
+instead (same flow, skip the conversions).
 
-For screening, also render a **preview** PDF into a temp folder (`mktemp -d`), not the job folder, using "Render the
-PDF" below.
+For screening, also render a **preview** PDF into a temp folder, not the job folder:
+`<scripts>/resume-pdf.sh resume.md "$(mktemp -d)/<First>_<Last>_Resume_<Company>.pdf" "<Full Name>"`.
 
 ### 7. Verify (independent)
 
@@ -103,7 +117,7 @@ Then:
   or removed, or asked about. Never argue a finding away; if you think it's wrong, ask the user.
 - **Screener** — for each missing or weak requirement: if the sources support it, revise the wording or placement;
   if not, it's a real gap: leave it and list it for the user.
-- Regenerate the DOCX and preview, and re-run the agent(s) whose input changed. At most 2 revision rounds; then stop
+- Regenerate the DOCX and preview with the scripts, and re-run the agent(s) whose input changed. At most 2 revision rounds; then stop
   and report.
 
 Record both final results in `tailoring.md`.
@@ -118,23 +132,19 @@ Record both final results in `tailoring.md`.
 2. Tell them to edit it in Word, Pages or Google Docs and save it back to the same path as `.docx` (Google Docs:
    File → Download → Microsoft Word), keeping the heading styles for the name, sections and job titles. Or they can
    ask you for changes. Then they say it's **ready** (or **discard**).
-3. Changes they ask you for: edit `resume.md`, regenerate the DOCX (warn first if the DOCX was edited since you made
-   it — read their edits back first, step 9.1, so nothing is lost), and re-verify if claims changed.
+3. Changes they ask you for: run `find-edits.sh` first; if they've edited, read those back (step 9.1–9.2) so nothing
+   is lost. Then edit `resume.md`, regenerate the DOCX, and re-verify if claims changed.
 
 ### 9. Ready: make the PDF
 
-1. **Find their edits.** Word saves in place, but **Pages saves a new `.pages` file** (usually in `~/Documents`, named
-   after the document title) and leaves the `.docx` untouched, and Google Docs downloads to `~/Downloads`. If the
-   `.docx` is unchanged since you made it, look for a newer `.pages` / `.docx` in those folders (`find … -mtime -2`)
-   and ask the user which one it is if there's more than one. For a `.pages` file, have Pages export it over the job
-   folder's `.docx` (leave their document open; don't close or save it):
-   `osascript -e 'tell application "Pages" to export (open POSIX file "<pages>") to POSIX file "<docx>" as Microsoft Word'`.
-   Then read it back: `pandoc "<docx>" -f docx -t markdown-smart --wrap=none -o resume.edited.md` and diff it against
-   `resume.md`.
-2. **Structure:** the result must still have `#` name, `##` sections, `###` job titles, `-` bullets. If their edits
-   lost that (Pages' export turns bullets into plain paragraphs and the name into body text; a heading typed as bold
-   text, a table, a text box), fix only the structure, not the words, and say so. Count the bullets before and after.
-   Before replacing `resume.md`, copy the old one to `~/job-apply/history/`.
+1. **Find their edits:** `<scripts>/find-edits.sh <docx> resume.md`. Word saves in place (`edited-in-place`);
+   **Pages saves a new `.pages` file** (usually in `~/Documents`) and Google Docs downloads to `~/Downloads`
+   (`candidate:` lines). Several candidates or none → ask the user which file.
+2. **Read them back:** `<scripts>/read-edits.sh "<file>" resume.edited.md resume.md`, then diff against `resume.md`.
+   It repairs headings and bullets (Pages' export loses them) without changing words and prints `check:` lines when
+   a section's bullet count changed — confirm those with the user. A Pages timeout usually means a dialog is open in
+   Pages: ask the user to close it, then retry. Tables or text boxes they added: flatten to the normal structure and
+   say so.
 3. **Their edits** (if any): list them as before → after. They're the user's own statements: add each new or changed
    claim to "User-supplied facts" ("edited in Word"). Ask about edits that conflict with the rest of the resume or
    the profile before checking — e.g. an end date added to the current role (then past tense for its bullets and the
@@ -143,20 +153,14 @@ Record both final results in `tailoring.md`.
    Run both checks again on the edited text. Auditor findings on the user's own edits are **warnings for the user**
    (e.g. a date that no longer matches the original resume): show them and let the user decide; don't silently
    change their words.
-4. Replace `resume.md` with the edited text (delete `resume.edited.md`) and render the final PDF into the job folder
-   (below). Read it back: text selectable, ≤ 2 pages, nothing cut off.
+4. `<scripts>/backup.sh resume.md <slug>-resume`, replace `resume.md` with the edited text (delete
+   `resume.edited.md`), apply the fixes the user accepted, then make the final PDF in the job folder:
+   `<scripts>/resume-pdf.sh resume.md "<First>_<Last>_Resume_<Company>.pdf" "<Full Name>"` (≤ 2 pages; Read it back
+   to check nothing is cut off) and `<scripts>/resume-docx.sh` again so the Word file matches. No Chrome (exit 3):
+   ask the user to export the Word file to PDF from Word/Pages.
 5. Open the PDF and ask: approve / more changes / discard. On approval set `Status: approved` and
    `Resume: <pdf name>` in `tailoring.md`. Tell them the original resume is unchanged and that `job-apply` will
    attach this PDF for this job's URL. If they edit the DOCX again later, they say "ready" again to re-make the PDF.
-
-### Render the PDF
-
-1. HTML: `pandoc resume.md -f markdown-smart -t html5 -s -H "<skill>/references/resume-style.html" --metadata pagetitle="<Full Name> — Resume" -o resume.html`.
-   Without pandoc, write `resume.html` yourself: the same structure as plain semantic HTML (`h1`, `h2`, `h3`, `p`,
-   `ul`), with the `<style>` from `resume-style.html` in `<head>`.
-2. PDF with headless Chrome (macOS path shown; on Linux `google-chrome` or `chromium`):
-   `"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new --disable-gpu --no-pdf-header-footer --print-to-pdf="<out>.pdf" "file://<abs path>/resume.html"`.
-   No Chrome: ask the user to export the DOCX to PDF from Word/Pages instead.
 
 ## Revising or reusing
 

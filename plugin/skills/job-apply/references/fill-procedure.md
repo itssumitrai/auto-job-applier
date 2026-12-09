@@ -3,7 +3,7 @@
 Used by the `job-apply` skill directly (**interactive mode**) and by its subagents (**batch mode**).
 
 - **Interactive mode:** ask the user about unknown fields as you go (batched per page), save answers to
-  `~/job-apply/answers.md` (back it up to `history/` first), fill, continue.
+  `~/job-apply/answers.md` (back it up first with the plugin's `scripts/backup.sh`), fill, continue.
 - **Batch mode:** never ask the user and never write files. Fill what's known, collect what isn't, return the report.
 
 In both modes: **never click the final Submit / Send application button.** "Next", "Continue", "Save and continue"
