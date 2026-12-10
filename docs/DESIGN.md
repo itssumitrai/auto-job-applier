@@ -101,7 +101,10 @@ crawler, and it never applies: its output (`searches/<company>-<date>/results.md
 - **Listing is mechanical** (`scripts/jobs.py`): public JSON listings of Greenhouse, Lever, Ashby, Workday and
   SmartRecruiters, all pages, standard library only. Location classes (bay-area / remote-us / remote / other / unknown)
   are rules with tests: ambiguous city names (Dublin, Newark, Richmond) count only with "CA"/"California", and
-  foreign markers win ("San Jose, Costa Rica").
+  foreign markers win ("San Jose, Costa Rica"). Workday searches stop at 2000 jobs, so big boards (and ones with
+  "N Locations" postings) are listed per location of the board's own filter: nothing is cut off, each job's full
+  location list comes from the sites it's listed under instead of one posting read per job, and locations clearly
+  outside the area can be skipped. A cut-off listing prints a warning.
 - **Other careers sites go through the user's Chrome**, as a normal visit: the site's own filters and pagination,
   reading result pages and the posting's schema.org `JobPosting` data from inside the tab. Sites that refuse scripted
   clients are not retried from the shell with browser-like headers.

@@ -1,6 +1,6 @@
 {
   "name": "auto-job-applier",
-  "version": "0.10.1",
+  "version": "0.10.2",
   "description": "Import your resume into a local profile, find the jobs at a company that fit you, tailor it to a job without inventing anything, and apply to jobs in your own Chrome, one at a time or in parallel, with every submit confirmed by you.",
   "author": { "name": "Sumit Rai" },
   "license": "MIT",
