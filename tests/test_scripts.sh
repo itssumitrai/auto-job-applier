@@ -113,5 +113,6 @@ printf 'Staff Engineer\tSanta Clara, California\thttps://careers.example.com/job
   python3 "$j" import "$t/browser.json" --company Example --source https://careers.example.com/jobs/ | grep -q '^imported: 1 jobs' && \
 python3 "$j" jds "$t/browser.json" "$t/jds2" | grep -q '^missing: staff	https://careers.example.com/jobs/jbr1/staff/$' && pass "jobs import + missing description"
 rc=0; python3 "$j" fetch https://careers.example.com/jobs/ "$t/x.json" 2>/dev/null || rc=$?; [ "$rc" -eq 4 ] && pass "jobs fetch: unsupported site exits 4"
-printf 'history/\n' > "$JOB_APPLY_DIR/.gitignore"; bash "$s/init-data-dir.sh" | grep -q 'added searches/\*/\*.json' && \
+printf 'history/\n' > "$JOB_APPLY_DIR/.gitignore"; out="$(bash "$s/init-data-dir.sh")"
+echo "$out" | grep -q 'added searches/\*/\*.json' && \
 [ "$(grep -c . "$JOB_APPLY_DIR/.gitignore")" = 5 ] && [ -d "$JOB_APPLY_DIR/searches" ] && pass "init-data-dir upgrades .gitignore"
