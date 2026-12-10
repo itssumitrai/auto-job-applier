@@ -3,10 +3,13 @@
 
 Used by the job-search skill. Python standard library only; no login, no API key.
 
-  jobs.py fetch <careers-url | ats:board> <out.json> [--company NAME] [--raw FILE]
+  jobs.py fetch <careers-url | ats:board> <out.json> [--company NAME] [--skip-other] [--raw FILE]
       Lists every open job. Supported: Greenhouse, Lever, Ashby, Workday, SmartRecruiters (detected from the URL, or
       given as greenhouse:<board>, lever:<board>, ashby:<board>, smartrecruiters:<company>,
       workday:<host>/<tenant>/<site>). --raw parses one saved API response instead of fetching (tests).
+      Workday shows at most 2000 jobs per search: bigger boards (and ones with "N Locations" postings) are listed
+      per location of the board's own filter. --skip-other leaves out the locations clearly outside the Bay Area
+      (Workday only; remote and unclear ones are still listed).
       Exit 4 "unsupported:" = not a known board: collect the jobs in the browser and use `import`.
   jobs.py import <out.json> --company NAME --source URL   < TSV lines "title<TAB>location<TAB>url"
       Jobs collected in the browser, in the same format as `fetch`.
@@ -189,32 +192,94 @@ def ashby(b, raw=None):
     return out
 
 
-def workday(b, raw=None):
+WD_CAP = 2000  # Workday search results stop here (its "total" too): bigger boards must be split by location
+
+
+def _wd_sites(facets):
+    """The board's own location filter: (parameter, [(id, name, count)]). Prefers the "locations" (Sites) facet."""
+    found = {}
+
+    def walk(fs):
+        for f in fs or []:
+            p, vals = f.get("facetParameter") or "", f.get("values") or []
+            if vals and all("count" in v for v in vals) and "location" in p.lower() and "hierarchy" not in p.lower():
+                found[p] = [(v["id"], v.get("descriptor") or "", v["count"]) for v in vals]
+            walk([v for v in vals if v.get("facetParameter")])
+
+    walk(facets)
+    if "locations" in found:
+        return "locations", found["locations"]
+    return max(found.items(), key=lambda kv: len(kv[1])) if found else (None, [])
+
+
+def workday(b, raw=None, skip_other=False):
     api = f"https://{b['host']}/wday/cxs/{b['tenant']}/{b['site']}"
-    pages, offset, total = [], 0, None
-    if raw is not None:
-        pages = [raw]
+    if raw is not None:  # tests: {"pages": {"": first page, "<site id>": that site's page}} or one page
+        pages = raw.get("pages") or {"": raw}
+        post = lambda body, off: (pages.get(next(iter(sum(body["appliedFacets"].values(), [])), ""), {})
+                                  if off == 0 else {"jobPostings": []})
     else:
-        while total is None or offset < total:
-            page = http_json(api + "/jobs", {"appliedFacets": {}, "limit": 20, "offset": offset, "searchText": ""})
+        post = lambda body, off: http_json(api + "/jobs", dict(body, limit=20, offset=off, searchText=""))
+    multi = re.compile(r"^\d+ Locations?$")
+
+    def listing(facets, first=None):
+        posts, offset, total = [], 0, None
+        while True:
+            page = first or post({"appliedFacets": facets}, offset)
+            first = None
             if total is None or page.get("total"):
                 total = page.get("total") or 0
-            posts = page.get("jobPostings") or []
-            pages.append(page)
-            if not posts or offset >= 5000:
-                break
-            offset += len(posts)
+            got = page.get("jobPostings") or []
+            posts += got
+            offset += len(got)
+            if not got or offset >= total or offset >= WD_CAP:
+                return posts, total
+            if raw is None:
+                time.sleep(0.2)
+
+    def make(j, locs):
+        path = j.get("externalPath", "")
+        jid = (j.get("bulletFields") or [path.rsplit("_", 1)[-1]])[0]
+        return job(jid, j.get("title"), locs, f"https://{b['host']}/{b['site']}{path}", detail_api=api + path)
+
+    page0 = post({"appliedFacets": {}}, 0)
+    total = page0.get("total") or 0
+    param, sites = _wd_sites(page0.get("facets"))
+    split = sites and (total >= WD_CAP or skip_other or any(multi.match(j.get("locationsText", ""))
+                                                            for j in page0.get("jobPostings") or []))
+    if not split:
+        posts, total = listing({}, page0)
+        if total >= WD_CAP:
+            print(f"warning: Workday lists at most {WD_CAP} jobs per search and this board has no location filter "
+                  f"to split by: jobs past {WD_CAP} are missing", file=sys.stderr)
+        out = [make(j, [j.get("locationsText", "")]) for j in posts]
+        if raw is None:  # "3 Locations" says nothing: read those postings for their real locations
+            for j in out:
+                if multi.match(j["locations"][0] if j["locations"] else ""):
+                    fill_detail("workday", j)
+        return out
+    # Split by the board's location filter: each job is listed under every site it's at, which also gives the full
+    # location list of "N Locations" postings without reading each one.
+    seen, skipped = {}, [0, 0]
+    for sid, name, count in sites:
+        if skip_other and classify([name]) == "other":
+            skipped[0] += 1; skipped[1] += count
+            continue
+        posts, t = listing({param: [sid]})
+        if t >= WD_CAP:
+            print(f"warning: {name}: Workday lists at most {WD_CAP} jobs per search: jobs past {WD_CAP} there are "
+                  f"missing", file=sys.stderr)
+        for j in posts:
+            rec = seen.setdefault(j.get("externalPath"), [j, []])
+            rec[1].append(name)
     out = []
-    for page in pages:
-        for j in page.get("jobPostings") or []:
-            path = j.get("externalPath", "")
-            jid = (j.get("bulletFields") or [path.rsplit("_", 1)[-1]])[0]
-            out.append(job(jid, j.get("title"), [j.get("locationsText", "")], f"https://{b['host']}/{b['site']}{path}",
-                           detail_api=api + path))
-    if raw is None:  # "3 Locations" says nothing: read those postings for their real locations
-        for j in out:
-            if re.match(r"^\d+ Locations?$", j["locations"][0] if j["locations"] else ""):
-                fill_detail("workday", j)
+    for j, names in seen.values():
+        first = j.get("locationsText", "")
+        out.append(make(j, dedupe(([] if multi.match(first) else [first]) + names)))
+    if skipped[0]:
+        print(f"skipped: {skipped[0]} location(s) outside the area ({skipped[1]} listings)", file=sys.stderr)
+    elif len(out) < total < WD_CAP:
+        print(f"warning: listed {len(out)} of the {total} the board shows", file=sys.stderr)
     return out
 
 
@@ -351,8 +416,9 @@ def cmd_fetch(a):
     src, out = a.pos[0], a.pos[1]
     ats, b = detect(src)
     raw = json.load(open(a.raw)) if a.raw else None
-    jobs = {"greenhouse": greenhouse, "lever": lever, "ashby": ashby, "workday": workday,
-            "smartrecruiters": smartrecruiters}[ats](b, raw)
+    fn = {"greenhouse": greenhouse, "lever": lever, "ashby": ashby, "workday": workday,
+          "smartrecruiters": smartrecruiters}[ats]
+    jobs = fn(b, raw, skip_other=True) if ats == "workday" and a.skip_other else fn(b, raw)
     company = a.company or (b.get("tenant") or b.get("board")).replace("-", " ").title()
     save(out, {"company": company, "source": src, "ats": ats, "board": b,
                "fetched": datetime.date.today().isoformat(), "jobs": jobs})
@@ -429,6 +495,7 @@ def main():
     ap.add_argument("cmd", choices=["fetch", "import", "filter", "jds", "where"])
     ap.add_argument("pos", nargs="*")
     ap.add_argument("--company"); ap.add_argument("--source"); ap.add_argument("--raw"); ap.add_argument("--include")
+    ap.add_argument("--skip-other", action="store_true")
     a = ap.parse_args()
     need = {"fetch": 2, "import": 1, "filter": 2, "jds": 2, "where": 1}[a.cmd]
     if len(a.pos) < need:

@@ -52,6 +52,16 @@ w = L("workday"); assert w[0]["url"] == "https://acme.wd1.myworkdayjobs.com/Ext/
 assert w[0]["detail_api"].endswith("/wday/cxs/acme/Ext/job/US-CA-Santa-Clara/Principal-Engineer_JR1"), w[0]
 sr = L("smartrecruiters"); assert sr[0]["url"] == "https://jobs.smartrecruiters.com/acme/744" and sr[0]["locations"] == ["Sunnyvale, CA, us"], sr
 PY
+w="workday:acme.wd1.myworkdayjobs.com/acme/Ext"
+python3 "$j" fetch "$w" "$t/wds.json" --raw "$b/workday-split.json" >/dev/null 2>&1
+python3 "$j" fetch "$w" "$t/wdn.json" --raw "$b/workday-split.json" --skip-other 2>"$t/wdn.err" >/dev/null
+python3 - "$t" <<'PY' && grep -q '^skipped: 2 location' "$t/wdn.err" && pass "jobs fetch splits big Workday boards by location"
+import json, sys
+t = sys.argv[1]; L = lambda a: {x["id"]: x["locations"] for x in json.load(open(f"{t}/{a}.json"))["jobs"]}
+assert L("wds") == {"JR1": ["US, CA, Santa Clara"], "JR2": ["US, CA, Santa Clara", "US, WA, Redmond"],
+                    "JR3": ["Israel, Yokneam"]}, L("wds")
+assert set(L("wdn")) == {"JR1", "JR2"}, L("wdn")
+PY
 while IFS='|' read -r loc want; do
   got="$(python3 "$j" where "$loc")"; [ "$got" = "$want" ] || { echo "not ok - where '$loc' = $got, want $want"; exit 1; }
 done <<'CASES'

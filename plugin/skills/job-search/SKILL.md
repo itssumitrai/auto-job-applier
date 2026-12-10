@@ -47,8 +47,12 @@ The user gives a company name or a careers URL (maybe with filters already set â
 browser).
 
 ```
-<scripts>/jobs.py fetch "<board url or ats:board>" <folder>/jobs.json --company "<Company>"
+<scripts>/jobs.py fetch "<board url or ats:board>" <folder>/jobs.json --company "<Company>" [--skip-other]
 ```
+
+Workday: add `--skip-other` when the area is the Bay Area; it leaves out the board's locations that are clearly
+elsewhere (remote ones are still listed). Big Workday boards are listed location by location, because a Workday search
+stops at 2000 jobs; relay any `warning:` line (jobs missing) in the report.
 
 **b. Company site (no supported board, or exit 4).** Follow [references/browse-careers.md](references/browse-careers.md)
 to collect every listing across all pages in Chrome and write `jobs.json` with `jobs.py import`.
