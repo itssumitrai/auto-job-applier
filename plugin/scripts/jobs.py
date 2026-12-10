@@ -1,25 +1,29 @@
 #!/usr/bin/env python3
-"""List a company's open jobs from its public job-board API, keep the ones in an area, write their descriptions.
+"""List a company's open jobs from its public job-board API, keep the ones in the user's area, write descriptions.
 
-Used by the job-search skill. Python standard library only; no login, no API key.
+Used by the job-search skill. Python standard library only; no login, no API key. The area is never built in: it
+comes from --area-def, a search-area file the skill builds from the user's profile (formats.md, "Search area").
 
-  jobs.py fetch <careers-url | ats:board> <out.json> [--company NAME] [--skip-other] [--raw FILE]
+  jobs.py fetch <careers-url | ats:board> <out.json> [--company NAME] [--area --area-def FILE]
+                [--facet PARAM=ID[,ID]]... [--raw FILE]
       Lists every open job. Supported: Greenhouse, Lever, Ashby, Workday, SmartRecruiters (detected from the URL, or
       given as greenhouse:<board>, lever:<board>, ashby:<board>, smartrecruiters:<company>,
-      workday:<host>/<tenant>/<site>). --raw parses one saved API response instead of fetching (tests).
-      Workday shows at most 2000 jobs per search: bigger boards (and ones with "N Locations" postings) are listed
-      per location of the board's own filter. --skip-other leaves out the locations clearly outside the Bay Area
-      (Workday only; remote and unclear ones are still listed).
+      workday:<host>/<tenant>/<site>). --raw parses saved API responses instead of fetching (tests).
+      Workday only: --facet applies the board's own filters (see `facets`; filters on a careers URL are used too);
+      --area searches only the board's locations in the area and remote ones. Workday shows at most 2000 jobs per
+      search: bigger ones are split per location, and a cut-off listing prints "warning:".
       Exit 4 "unsupported:" = not a known board: collect the jobs in the browser and use `import`.
+  jobs.py facets <workday careers-url> [--area-def FILE]
+      Prints the board's filters, "parameter<TAB>id<TAB>name<TAB>count" (location ones with their class).
   jobs.py import <out.json> --company NAME --source URL   < TSV lines "title<TAB>location<TAB>url"
       Jobs collected in the browser, in the same format as `fetch`.
-  jobs.py filter <in.json> <out.json> [--include remote-us,remote,unknown]
-      Classifies each job's locations (bay-area, remote-us, remote, other, unknown), keeps bay-area plus the
-      included classes, prints the counts and one "id<TAB>title<TAB>location" line per kept job.
+  jobs.py filter <in.json> <out.json> --area-def FILE [--include remote-country,remote,other,unknown]
+      Classifies each job's locations (area, remote-country, remote, other, unknown), keeps area plus the included
+      classes, prints the counts and one "id<TAB>title<TAB>location<TAB>class" line per kept job.
   jobs.py jds <jobs.json> <dir> [id ...]
       Writes <dir>/<slug>.md (formats.md "jd.md") for each job (default all), fetching descriptions the listing
       didn't include. Prints "wrote: <path><TAB><id>" or "missing: <id><TAB><url>" (read that one in the browser).
-  jobs.py where "<location>"
+  jobs.py where "<location>" --area-def FILE
       Prints the class of one location string.
 """
 import datetime, html, html.parser, json, re, sys, time, urllib.error, urllib.parse, urllib.request
@@ -100,6 +104,11 @@ def text_of(s):
 
 # ---------- source detection ----------
 
+def _url_facets(q):
+    """Filters set on a Workday careers URL (?locations=..&jobFamilyGroup=..), minus paging/search keys."""
+    return {k: v for k, v in q.items() if k not in ("q", "page", "limit", "offset", "source")}
+
+
 def detect(src):
     m = re.match(r"^(greenhouse|lever|ashby|smartrecruiters|workday):(.+)$", src)
     if m:
@@ -130,9 +139,9 @@ def detect(src):
     if m:
         parts = [p for p in parts if not re.match(r"^[a-z]{2}-[A-Z]{2}$", p)]
         if parts:
-            return "workday", {"host": host, "tenant": m.group(1), "site": parts[0]}
+            return "workday", {"host": host, "tenant": m.group(1), "site": parts[0], "facets": _url_facets(q)}
     if re.match(r"^wd\d+\.myworkdaysite\.com$", host) and len(parts) >= 3 and parts[0] == "recruiting":
-        return "workday", {"host": host, "tenant": parts[1], "site": parts[2]}
+        return "workday", {"host": host, "tenant": parts[1], "site": parts[2], "facets": _url_facets(q)}
     die(f"unsupported: {src} (not a Greenhouse/Lever/Ashby/Workday/SmartRecruiters board; "
         "find the board link on the page, or collect the jobs in the browser and use `import`)", 4)
 
@@ -192,40 +201,49 @@ def ashby(b, raw=None):
     return out
 
 
-WD_CAP = 2000  # Workday search results stop here (its "total" too): bigger boards must be split by location
+WD_CAP = 2000  # Workday search results stop here (its "total" too): bigger searches must be split by location
 
 
-def _wd_sites(facets):
-    """The board's own location filter: (parameter, [(id, name, count)]). Prefers the "locations" (Sites) facet."""
+def _wd_facets(facets):
+    """Every filter of a Workday board: {parameter: [(id, name, count)]}, nested groups flattened."""
     found = {}
 
     def walk(fs):
         for f in fs or []:
             p, vals = f.get("facetParameter") or "", f.get("values") or []
-            if vals and all("count" in v for v in vals) and "location" in p.lower() and "hierarchy" not in p.lower():
+            if vals and all("count" in v for v in vals):
                 found[p] = [(v["id"], v.get("descriptor") or "", v["count"]) for v in vals]
             walk([v for v in vals if v.get("facetParameter")])
 
     walk(facets)
-    if "locations" in found:
-        return "locations", found["locations"]
-    return max(found.items(), key=lambda kv: len(kv[1])) if found else (None, [])
+    return found
 
 
-def workday(b, raw=None, skip_other=False):
+def _wd_sites(found):
+    """The board's own location filter: (parameter, [(id, name, count)]). Prefers the "locations" (Sites) facet."""
+    locs = {p: v for p, v in found.items() if "location" in p.lower() and "hierarchy" not in p.lower()}
+    if "locations" in locs:
+        return "locations", locs["locations"]
+    return max(locs.items(), key=lambda kv: len(kv[1])) if locs else (None, [])
+
+
+def workday(b, raw=None, area=False, facets=None):
+    """area=True: list only the board's locations in the search area and remote ones (one search each). facets: filters to apply,
+    {parameter: [id, ...]} (the board's own, from `facets` or the careers URL's query)."""
     api = f"https://{b['host']}/wday/cxs/{b['tenant']}/{b['site']}"
-    if raw is not None:  # tests: {"pages": {"": first page, "<site id>": that site's page}} or one page
+    base = {k: list(v) for k, v in (facets or b.get("facets") or {}).items()}
+    if raw is not None:  # tests: {"pages": {"<sorted applied ids, comma-joined>": page}} or one page
         pages = raw.get("pages") or {"": raw}
-        post = lambda body, off: (pages.get(next(iter(sum(body["appliedFacets"].values(), [])), ""), {})
+        post = lambda body, off: (pages.get(",".join(sorted(sum(body["appliedFacets"].values(), []))), {})
                                   if off == 0 else {"jobPostings": []})
     else:
         post = lambda body, off: http_json(api + "/jobs", dict(body, limit=20, offset=off, searchText=""))
     multi = re.compile(r"^\d+ Locations?$")
 
-    def listing(facets, first=None):
+    def listing(applied, first=None):
         posts, offset, total = [], 0, None
         while True:
-            page = first or post({"appliedFacets": facets}, offset)
+            page = first or post({"appliedFacets": applied}, offset)
             first = None
             if total is None or page.get("total"):
                 total = page.get("total") or 0
@@ -242,45 +260,93 @@ def workday(b, raw=None, skip_other=False):
         jid = (j.get("bulletFields") or [path.rsplit("_", 1)[-1]])[0]
         return job(jid, j.get("title"), locs, f"https://{b['host']}/{b['site']}{path}", detail_api=api + path)
 
-    page0 = post({"appliedFacets": {}}, 0)
+    def per_site(sites, param, seen):
+        """One search per location: each job is listed under every site it's at (its full location list)."""
+        for sid, name, _ in sites:
+            posts, t = listing(dict(base, **{param: [sid]}))
+            if t >= WD_CAP:
+                print(f"warning: {name}: Workday lists at most {WD_CAP} jobs per search: jobs past {WD_CAP} there are "
+                      f"missing; add filters (`facets`)", file=sys.stderr)
+            for j in posts:
+                seen.setdefault(j.get("externalPath"), [j, []])[1].append(name)
+
+    page0 = post({"appliedFacets": base}, 0)
     total = page0.get("total") or 0
-    param, sites = _wd_sites(page0.get("facets"))
-    split = sites and (total >= WD_CAP or skip_other or any(multi.match(j.get("locationsText", ""))
-                                                            for j in page0.get("jobPostings") or []))
+    param, sites = _wd_sites(_wd_facets(page0.get("facets")))
+    if base:
+        print(f"filters: {', '.join(f'{k}={len(v)}' for k, v in base.items())} -> {total} jobs", file=sys.stderr)
+
+    if area and sites:  # the board's own location filter does the area: one search for in-area sites, one for remote
+        seen, out = {}, []
+        groups = {"area": [], "remote": []}
+        for sid, name, count in sites:
+            c = classify([name])
+            if c != "other":
+                groups["area" if c == "area" else "remote"].append((sid, name, count))
+        for g, gs in groups.items():
+            if not gs:
+                continue
+            posts, t = listing(dict(base, **{param: [x[0] for x in gs]}))
+            if t >= WD_CAP:  # still too many: one search per site
+                more = {}
+                per_site(gs, param, more)
+                for k, (j, names) in more.items():
+                    if k not in seen:
+                        seen[k] = j
+                        first = j.get("locationsText", "")
+                        out.append(make(j, dedupe(([] if multi.match(first) else [first]) + names)))
+                continue
+            for j in posts:
+                k = j.get("externalPath")
+                if k in seen:
+                    continue
+                seen[k] = j
+                first = j.get("locationsText", "")
+                locs = [first] if not multi.match(first) else ([first, f"{AREA['name']} (in the board's location filter)"] if g == "area"
+                                                                  else [first])
+                out.append(make(j, locs))
+        print(f"area: {sum(len(g) for g in groups.values())} of {len(sites)} locations searched "
+              f"({len(groups['area'])} in {AREA['name']}, {len(groups['remote'])} remote or unclear)", file=sys.stderr)
+        return out
+
+    split = sites and (total >= WD_CAP or any(multi.match(j.get("locationsText", ""))
+                                              for j in page0.get("jobPostings") or []))
     if not split:
-        posts, total = listing({}, page0)
+        posts, total = listing(base, page0)
         if total >= WD_CAP:
             print(f"warning: Workday lists at most {WD_CAP} jobs per search and this board has no location filter "
-                  f"to split by: jobs past {WD_CAP} are missing", file=sys.stderr)
+                  f"to split by: jobs past {WD_CAP} are missing; add filters (`facets`)", file=sys.stderr)
         out = [make(j, [j.get("locationsText", "")]) for j in posts]
         if raw is None:  # "3 Locations" says nothing: read those postings for their real locations
             for j in out:
                 if multi.match(j["locations"][0] if j["locations"] else ""):
                     fill_detail("workday", j)
         return out
-    # Split by the board's location filter: each job is listed under every site it's at, which also gives the full
-    # location list of "N Locations" postings without reading each one.
-    seen, skipped = {}, [0, 0]
-    for sid, name, count in sites:
-        if skip_other and classify([name]) == "other":
-            skipped[0] += 1; skipped[1] += count
-            continue
-        posts, t = listing({param: [sid]})
-        if t >= WD_CAP:
-            print(f"warning: {name}: Workday lists at most {WD_CAP} jobs per search: jobs past {WD_CAP} there are "
-                  f"missing", file=sys.stderr)
-        for j in posts:
-            rec = seen.setdefault(j.get("externalPath"), [j, []])
-            rec[1].append(name)
+    seen = {}
+    per_site(sites, param, seen)
     out = []
     for j, names in seen.values():
         first = j.get("locationsText", "")
         out.append(make(j, dedupe(([] if multi.match(first) else [first]) + names)))
-    if skipped[0]:
-        print(f"skipped: {skipped[0]} location(s) outside the area ({skipped[1]} listings)", file=sys.stderr)
-    elif len(out) < total < WD_CAP:
+    if len(out) < total < WD_CAP:
         print(f"warning: listed {len(out)} of the {total} the board shows", file=sys.stderr)
     return out
+
+
+def workday_facets(b, raw=None):
+    """Print the board's filters: parameter, id, name, count (location ones with their class)."""
+    api = f"https://{b['host']}/wday/cxs/{b['tenant']}/{b['site']}"
+    page = raw if raw is not None else http_json(api + "/jobs", {"appliedFacets": {}, "limit": 1, "offset": 0,
+                                                                 "searchText": ""})
+    if raw is not None and raw.get("pages"):
+        page = raw["pages"].get("", {})
+    found = _wd_facets(page.get("facets"))
+    loc, _ = _wd_sites(found)
+    print(f"total: {page.get('total') or 0}" + (" (Workday's cap: the board has more)" if (page.get("total") or 0)
+                                                 >= WD_CAP else ""))
+    for p, vals in found.items():
+        for vid, name, count in sorted(vals, key=lambda v: -v[2]):
+            print(f"{p}\t{vid}\t{name}\t{count}" + (f"\t{classify([name])}" if p == loc and AREA else ""))
 
 
 def smartrecruiters(b, raw=None):
@@ -346,23 +412,30 @@ def dedupe(xs):
 
 # ---------- location classes ----------
 
-GENERIC = ["bay area", "silicon valley", "sf bay", "san francisco bay", "sfba", "sf"]
-# Safe without a state: no well-known place of the same name outside the Bay Area.
-CITIES = """san francisco|south san francisco|oakland|berkeley|emeryville|san jose|sunnyvale|mountain view|palo alto|
-east palo alto|menlo park|redwood city|redwood shores|san mateo|foster city|burlingame|san bruno|millbrae|daly city|
-pacifica|half moon bay|cupertino|santa clara|milpitas|los gatos|los altos|los altos hills|morgan hill|gilroy|
-pleasanton|livermore|san ramon|walnut creek|pleasant hill|danville|orinda|moraga|el cerrito|san leandro|castro valley|
-union city|san pablo|pittsburg|vallejo|benicia|napa|petaluma|santa rosa|novato|san rafael|mill valley|sausalito|
-vacaville|sonoma|atherton|portola valley""".replace("\n", "").split("|")
-# Need "CA"/"California" next to them (Dublin, Ireland; Newark, NJ; Richmond, VA; ...).
-CA_ONLY = """fremont|newark|hayward|alameda|dublin|richmond|concord|campbell|saratoga|san carlos|belmont|brisbane|
-albany|lafayette|martinez|antioch|brentwood|fairfield|hercules|larkspur|woodside|hillsborough|san anselmo|
-corte madera|tiburon|pinole|suisun city""".replace("\n", "").split("|")
-FOREIGN = """costa rica|mexico|philippines|ireland|united kingdom|uk|england|canada|australia|india|spain|chile|
-colombia|argentina|brazil|peru|cuba|germany|france|netherlands|israel|japan|singapore|china|poland|portugal|
-remote emea|emea|apac|latam|british columbia|bc|ontario|quebec|alberta""".replace("\n", "").split("|")
-US = ["us", "usa", "u s", "u s a", "united states", "united states of america", "north america", "americas", "nationwide",
-      "california", "ca", "anywhere in the us"]
+AREA = None  # the user's search area (`--area-def`): built from their profile by the job-search skill
+AREA_KEYS = ("name", "names", "region", "names_need_region", "country", "foreign")
+
+
+def load_area(path):
+    """Read a search-area file (formats.md "Search area"); every word list is matched as whole words, any case."""
+    global AREA
+    try:
+        d = json.load(open(path))
+    except (OSError, ValueError) as e:
+        die(f"area: can't read {path}: {e}")
+    missing = [k for k in AREA_KEYS if k not in d]
+    if missing:
+        die(f"area: {path} lacks {', '.join(missing)} (format: job-profile formats.md, \"Search area\")")
+    norm = lambda xs: [w for w in (_norm(x).strip() for x in xs) if w]
+    AREA = {k: norm(d[k]) for k in AREA_KEYS if k != "name"}
+    AREA["names"] += norm([d["name"]])
+    AREA["name"], AREA["region_codes"] = d["name"], bool(d.get("region_codes"))
+
+
+def need_area():
+    if AREA is None:
+        die("area: pass --area-def <search-area.json> (the job-search skill builds it from the profile)")
+    return AREA
 
 
 def _norm(s):
@@ -374,20 +447,25 @@ def _has(s, words):
 
 
 def classify_one(seg):
+    """area / remote-country (remote in the area's country) / remote / other / unknown."""
+    A = need_area()
     s = _norm(seg)
     if not s.strip():
         return "unknown"
     if re.match(r"^\s*\d+ locations?\s*$", seg.strip().lower()):
         return "unknown"
-    foreign = _has(s, FOREIGN)
-    has_ca = _has(s, ["ca", "california"])
-    if not foreign and (_has(s, GENERIC) or _has(s, CITIES) or (has_ca and _has(s, CA_ONLY))):
-        return "bay-area"
+    foreign = _has(s, A["foreign"])
+    if not foreign and (_has(s, A["names"]) or (_has(s, A["region"]) and _has(s, A["names_need_region"]))):
+        return "area"
     if _has(s, ["remote", "anywhere", "virtual", "work from home", "wfh"]):
         if foreign:
             return "other"
-        return "remote-us" if _has(s, US) or re.search(r"\b[A-Z]{2}\b", seg) else "remote"
+        home = _has(s, A["country"] + A["region"]) or (A["region_codes"] and re.search(r"\b[A-Z]{2}\b", seg))
+        return "remote-country" if home else "remote"
     return "other"
+
+
+CLASSES = ("area", "remote-country", "remote", "other", "unknown")
 
 
 def classify(locations):
@@ -395,7 +473,7 @@ def classify(locations):
     if not segs:
         return "unknown"
     classes = {classify_one(p) for p in segs}
-    for c in ("bay-area", "remote-us", "remote", "other"):
+    for c in CLASSES[:-1]:
         if c in classes:
             return c
     return "unknown"
@@ -412,18 +490,43 @@ def save(path, obj):
         json.dump(obj, f, indent=1, ensure_ascii=False); f.write("\n")
 
 
+def _facet_args(a):
+    out = {}
+    for f in a.facet or []:
+        k, _, v = f.partition("=")
+        if not k or not v:
+            die(f"--facet must be parameter=id[,id...]: {f}")
+        out.setdefault(k, []).extend(x for x in v.split(",") if x)
+    return out
+
+
 def cmd_fetch(a):
     src, out = a.pos[0], a.pos[1]
     ats, b = detect(src)
     raw = json.load(open(a.raw)) if a.raw else None
-    fn = {"greenhouse": greenhouse, "lever": lever, "ashby": ashby, "workday": workday,
-          "smartrecruiters": smartrecruiters}[ats]
-    jobs = fn(b, raw, skip_other=True) if ats == "workday" and a.skip_other else fn(b, raw)
+    if a.area:
+        need_area()
+    if ats == "workday":
+        facets = dict(b.get("facets") or {}, **_facet_args(a))
+        jobs = workday(b, raw, area=a.area, facets=facets)
+        b = dict(b, facets=facets)
+    else:
+        if a.facet or a.area:
+            print("note: --facet/--area apply to Workday boards only; `filter` does the area", file=sys.stderr)
+        jobs = {"greenhouse": greenhouse, "lever": lever, "ashby": ashby,
+                "smartrecruiters": smartrecruiters}[ats](b, raw)
     company = a.company or (b.get("tenant") or b.get("board")).replace("-", " ").title()
     save(out, {"company": company, "source": src, "ats": ats, "board": b,
                "fetched": datetime.date.today().isoformat(), "jobs": jobs})
     print(f"fetched: {len(jobs)} jobs from {ats} ({company})")
     print(f"wrote: {out}")
+
+
+def cmd_facets(a):
+    ats, b = detect(a.pos[0])
+    if ats != "workday":
+        die(f"facets: only Workday boards have filters to read ({ats} lists every job in one call)", 4)
+    workday_facets(b, json.load(open(a.raw)) if a.raw else None)
 
 
 def cmd_import(a):
@@ -448,7 +551,11 @@ def cmd_import(a):
 
 def cmd_filter(a):
     data = json.load(open(a.pos[0]))
-    keep = {"bay-area"} | set(x for x in (a.include or "").split(",") if x)
+    need_area()
+    keep = {"area"} | set(x for x in (a.include or "").split(",") if x)
+    bad = keep - set(CLASSES)
+    if bad:
+        die(f"filter: --include takes {', '.join(CLASSES[1:])}; not {', '.join(sorted(bad))}")
     counts, kept = {}, []
     for j in data["jobs"]:
         j["where"] = classify(j["locations"])
@@ -456,7 +563,8 @@ def cmd_filter(a):
         if j["where"] in keep:
             kept.append(j)
     print(f"listed: {len(data['jobs'])}")
-    for c in ("bay-area", "remote-us", "remote", "other", "unknown"):
+    print(f"search area: {AREA['name']}")
+    for c in CLASSES:
         print(f"{c}: {counts.get(c, 0)}" + ("" if c in keep else " (not kept)"))
     data["jobs"] = kept
     save(a.pos[1], data)
@@ -492,17 +600,20 @@ def cmd_jds(a):
 def main():
     import argparse
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=["fetch", "import", "filter", "jds", "where"])
+    ap.add_argument("cmd", choices=["fetch", "facets", "import", "filter", "jds", "where"])
     ap.add_argument("pos", nargs="*")
     ap.add_argument("--company"); ap.add_argument("--source"); ap.add_argument("--raw"); ap.add_argument("--include")
-    ap.add_argument("--skip-other", action="store_true")
+    ap.add_argument("--area", action="store_true"); ap.add_argument("--facet", action="append")
+    ap.add_argument("--area-def")
     a = ap.parse_args()
-    need = {"fetch": 2, "import": 1, "filter": 2, "jds": 2, "where": 1}[a.cmd]
+    need = {"fetch": 2, "facets": 1, "import": 1, "filter": 2, "jds": 2, "where": 1}[a.cmd]
     if len(a.pos) < need:
         die(f"{a.cmd}: needs {need} argument(s); see --help")
+    if a.area_def:
+        load_area(a.area_def)
     if a.cmd == "where":
         print(classify([a.pos[0]])); return
-    {"fetch": cmd_fetch, "import": cmd_import, "filter": cmd_filter, "jds": cmd_jds}[a.cmd](a)
+    {"fetch": cmd_fetch, "facets": cmd_facets, "import": cmd_import, "filter": cmd_filter, "jds": cmd_jds}[a.cmd](a)
 
 
 if __name__ == "__main__":

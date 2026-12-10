@@ -9,7 +9,8 @@ machine. **Nothing is submitted until you say yes** for that job.
   anything unclear in their descriptions, checks whether your resume would pass each one's screening, tailors it
   where that helps (you review every change right in the terminal), then applies with the right resume for each job.
 - **`job-search`**: give it a company (or its careers page, filters and all). It reads every open job on every
-  results page, keeps the ones in the San Francisco Bay Area, compares each description with your profile, and saves
+  results page (using the board's own filters where it has them), keeps the ones in your search area — set in your
+  profile, or the commuting area around where you live — plus remote ones if your profile allows remote, compares each description with your profile, and saves
   the matching job links with their descriptions for `job-apply`. It never applies by itself.
 - **`resume-tailor`**: makes a copy of your resume aimed at one job description, so ATS and AI screening see what
   you've really done in the words the job uses. It asks about gaps instead of inventing, checks the result with an

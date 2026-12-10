@@ -81,6 +81,7 @@ them. Empty values are written as `—`.
 - Earliest start date: —
 - Willing to relocate: No
 - Work arrangement: Remote, Hybrid
+- Search area: —
 - Willing to travel: —
 - How did you hear about us (default): —
 
@@ -205,7 +206,8 @@ Ask what the resume didn't answer:
 1. Countries you're authorized to work in; whether you need sponsorship now or in the future.
 2. Desired salary (or "prefer not to say" → leave `—`, ask per application) and currency.
 3. Notice period / earliest start date.
-4. Willing to relocate? Preferred work arrangement (remote / hybrid / on-site)?
+4. Willing to relocate? Preferred work arrangement (remote / hybrid / on-site)? Area to look for jobs in (blank =
+   the commuting area around the City above; `job-search` uses it).
 5. Anything missing from Contact that forms ask for (postal code, preferred name, pronouns), all optional.
 6. EEO: share answers on voluntary self-identification forms, or always decline? Only if they choose to share, ask
    the individual questions.
@@ -276,6 +278,33 @@ is never changed. `<slug>` is `<company>-<role>` in lowercase-kebab.
 - Auditor: clean (48 claims)
 ```
 
+## Search area: `search-area.json`
+
+Written by `job-search` from `profile.md` (`Search area`, else the commuting area around `City` when not relocating);
+read by `jobs.py --area-def`. Rebuilt when `from` no longer matches the profile. Nothing about any area
+is built into the plugin. Words are matched whole, in any case.
+
+```json
+{
+ "name": "San Francisco Bay Area",
+ "from": "City: San Jose · State/Region: California · Country: United States · Willing to relocate: No",
+ "names": ["bay area", "silicon valley", "san francisco", "oakland", "san jose", "sunnyvale", "…"],
+ "region": ["ca", "california"],
+ "names_need_region": ["dublin", "newark", "fremont", "…"],
+ "country": ["us", "usa", "united states", "north america", "americas", "nationwide"],
+ "region_codes": true,
+ "foreign": ["costa rica", "ireland", "canada", "bc", "india", "emea", "…"]
+}
+```
+
+- `names`: places in the area, and region-wide names, that are safe alone (no well-known place elsewhere has the name).
+- `names_need_region`: places that count only next to a `region` word (Dublin, CA vs Dublin, Ireland).
+- `country`: words that make "Remote - …" remote in the user's country (`remote-country`); `region_codes: true` also
+  counts a two-letter state code ("Remote - TX"), for the US.
+- `foreign`: words that mark another country; they win ("San Jose, Costa Rica" is not in the area).
+
+A search for a different area than the profile's writes its own `searches/<folder>/search-area.json`.
+
 ## Job searches: `searches/<company>-<YYYY-MM-DD>/`
 
 Written by the `job-search` skill, one folder per company search; read by `job-apply` (URLs) and `resume-tailor`
@@ -290,11 +319,12 @@ Written by the `job-search` skill, one folder per company search; read by `job-a
 `results.md`:
 
 ```markdown
-# Job search: <Company> — San Francisco Bay Area
+# Job search: <Company> — <area name>
 
 - Source: https://careers.example.com/jobs/?team=Engineering
 - Searched: 2026-12-09
 - Focus: Frontend / full-stack software engineering, staff–principal (13 years); needs H-1B sponsorship
+- Filters: job category Engineering; job type Regular (Workday boards; the board's own filters)
 - Counts: listed 412 · in area 96 · screened out by title 61 · read 35 · match 6 · possible 5
 
 ## Matches

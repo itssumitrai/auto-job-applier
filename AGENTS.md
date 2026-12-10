@@ -18,7 +18,7 @@ plugin/agents/resume-screener.md     ATS / AI-screener check of a tailored resum
 plugin/agents/resume-auditor.md      fabrication check of a tailored resume against the sources
 plugin/agents/job-matcher.md         Sonnet subagent that judges ~10 job descriptions against the profile (job-search)
 plugin/scripts/                      shared helpers the skills call (data dir, backups, upload access, resume docx/pdf/read-back,
-                                     jobs.py: job-board listings, Bay Area filter, jd files)
+                                     jobs.py: job-board listings and filters, area filter from the profile, jd files)
 plugin/assets/                       resume-style.html (PDF look, + -compact when over 2 pages) and resume-reference.docx (Word styles)
 tests/test_scripts.sh                tests for plugin/scripts (fixtures in tests/fixtures/; made-up resume and job-board responses)
 docs/DESIGN.md                       why it's built this way, invariants, batch flow

@@ -17,6 +17,7 @@ the folder and moves `~/.job-apply/` from older versions. Paths below are relati
 | `documents/tailored/` | Per-job tailored resumes (written by the `resume-tailor` skill)       |
 | `documents/base/`   | An updated base resume made on request (editable `.docx` + PDF)       |
 | `applications.md`   | Log of applications (written by the `job-apply` skill)                 |
+| `search-area.json`  | Places in the user's job-search area (written by `job-search` from the profile) |
 | `history/`          | A copy of `profile.md` / `answers.md` taken before every change         |
 | `.gitignore`        | Keeps backups and generated files out of git if the user versions it   |
 
