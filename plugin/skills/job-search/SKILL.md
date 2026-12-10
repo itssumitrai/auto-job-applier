@@ -1,6 +1,6 @@
 ---
 name: job-search
-description: Find the jobs at one company that fit the user. Reads every open job on the company's careers site (all result pages), keeps the ones located in the San Francisco Bay Area (or another area the user names), compares each job description with the user's profile in ~/job-apply/, and saves the matching job URLs with their descriptions under ~/job-apply/searches/ for job-apply and resume-tailor to use. Never applies. Use when the user asks which jobs at a company fit them, to search or scan a company's careers page or job board, or to find jobs to apply to at a company.
+description: Find the jobs at one company that fit the user. Reads every open job on the company's careers site (all result pages), keeps the ones in the user's search area (from their profile: the area they set, or the commuting area around where they live) and remote ones when their profile allows remote work, compares each job description with the user's profile in ~/job-apply/, and saves the matching job URLs with their descriptions under ~/job-apply/searches/ for job-apply and resume-tailor to use. Never applies. Use when the user asks which jobs at a company fit them, to search or scan a company's careers page or job board, or to find jobs to apply to at a company.
 ---
 
 # Find matching jobs at one company
@@ -22,8 +22,10 @@ except exit 4 (`unsupported:`), which means "use the browser" (step 2b).
 2. **Judge from the sources.** Match against `profile.md` and the original resume only. A skill the profile doesn't
    show is a gap, not a guess.
 3. **Every page.** Follow pagination until the site's own count is reached; report the count you got vs. the site's.
-4. **Stay in the area.** Default area is the San Francisco Bay Area (the nine counties). A job counts if any of its
-   locations is there. Remote-only roles are listed separately, not matched, unless the user asks.
+4. **The profile sets the area and every filter.** Nothing is assumed: the area is the profile's `Search area`, or
+   the commuting area around its City when `Willing to relocate` is No; remote roles count only when `Work
+   arrangement` includes Remote; the board's other filters (category, job type) follow the search focus. A job counts
+   if any of its locations is in the area. A different area for one search only when the user names it.
 
 ## Steps
 
@@ -34,7 +36,21 @@ except exit 4 (`unsupported:`), which means "use the browser" (step 2b).
    e.g. frontend / full-stack software engineering, and level, e.g. staff–principal with 13 years), plus blockers the
    profile implies (needs sponsorship, no clearance), and the stack it rules out: languages the profile doesn't show
    (e.g. Java / Python / Go for a JavaScript/TypeScript profile) and backend-only work for a frontend profile. Say it in one line; don't ask unless the profile is empty.
-3. Folder: `~/job-apply/searches/<company-slug>-<YYYY-MM-DD>/` (add `-2` if it exists). An earlier folder for the same
+3. **Search area.** `~/job-apply/search-area.json` (formats.md, "Search area") is the area for `jobs.py`. Build
+   it, or rebuild it when its `from` no longer matches the profile:
+   - `Search area` set → that area. Blank and `Willing to relocate: No` → the commuting area around the profile's
+     City (its metro: the main cities and towns, and region-wide names such as "Bay Area"). Relocate Yes or blank, or
+     no City → ask once which area(s), and offer to save the answer as `Search area` (`job-profile` rules).
+   - Write the place names you know for that area, then show the user its name and a few of the places in one line
+     ("Area: San Francisco Bay Area — San Francisco, Oakland, San Jose, … 60 places; from your profile"). Fix it if
+     they say so.
+   - A user-named area for one search: write `<folder>/search-area.json` instead and use that.
+
+   `<area file>` below is the file in use.
+
+   Remote: `Work arrangement` includes Remote → keep `remote-country` (remote in the profile's country) in step 3.
+   Otherwise remote-only roles are listed, not matched.
+4. Folder: `~/job-apply/searches/<company-slug>-<YYYY-MM-DD>/` (add `-2` if it exists). An earlier folder for the same
    company → note it, to mark jobs as new at the end.
 
 ### 2. List the jobs
@@ -47,12 +63,22 @@ The user gives a company name or a careers URL (maybe with filters already set �
 browser).
 
 ```
-<scripts>/jobs.py fetch "<board url or ats:board>" <folder>/jobs.json --company "<Company>" [--skip-other]
+<scripts>/jobs.py fetch "<board url or ats:board>" <folder>/jobs.json --company "<Company>"
 ```
 
-Workday: add `--skip-other` when the area is the Bay Area; it leaves out the board's locations that are clearly
-elsewhere (remote ones are still listed). Big Workday boards are listed location by location, because a Workday search
-stops at 2000 jobs; relay any `warning:` line (jobs missing) in the report.
+**Workday: use the board's own filters.** First `<scripts>/jobs.py facets "<board url>" --area-def <area file>`: it
+prints each filter value with its count (and each location's class). Pick the values the profile points to, in one
+line to the user, e.g. job category Engineering (not Sales, Univ Employment); job type Regular / Management (not
+Intern, New College Graduate) — when unsure about a value, include it. Then fetch with them and the area:
+
+```
+<scripts>/jobs.py fetch "<board url>" <folder>/jobs.json --company "<Company>" --area --area-def <area file> \
+  --facet <param>=<id>[,<id>] …
+```
+
+`--area` searches only the board's locations in the area, plus remote ones. Filters already on the user's URL are
+kept. Relay any `warning:` line (jobs missing past Workday's 2000 per search: add a filter) in the report. Record
+the filters used in `results.md` (`Filters:` line).
 
 **b. Company site (no supported board, or exit 4).** Follow [references/browse-careers.md](references/browse-careers.md)
 to collect every listing across all pages in Chrome and write `jobs.json` with `jobs.py import`.
@@ -60,18 +86,16 @@ to collect every listing across all pages in Chrome and write `jobs.json` with `
 ### 3. Keep the area
 
 ```
-<scripts>/jobs.py filter <folder>/jobs.json <folder>/area.json
+<scripts>/jobs.py filter <folder>/jobs.json <folder>/area.json --area-def <area file> [--include remote-country]
 ```
 
-It prints counts per class and one line per kept job. If the URL's own filters already chose the locations, still
-run it (it catches "Remote" or out-of-area extras). Check `unknown` lines by hand (open the posting) and keep the
-Bay Area ones. Other areas: the user's named cities stand in for the Bay Area list; judge the printed locations
-yourself (`--include other` keeps everything).
+`--include remote-country` when the profile allows Remote (step 1). It prints counts per class and one line per kept
+job. If the URL's own filters already chose the locations, still run it (it catches "Remote" or out-of-area extras).
+Check `unknown` lines by hand (open the posting) and keep the ones in the area. An `other` line that is really in
+the area means the area file misses a place: add it to the file and rerun.
 
-**Few or no jobs in the area, many remote** (common for remote-first companies): ask once, showing the counts and a
-few likely-fit remote titles, whether to include remote-US roles — when the profile's work arrangement allows
-Remote. Yes → rerun `filter` with `--include remote-us` (plus `unknown`), and note "remote-US included at the user's
-request" in `results.md`. No → report and stop.
+**No jobs in the area** and the profile doesn't allow Remote: report the counts (and how many remote roles there
+are) and stop.
 
 ### 4. Screen titles
 

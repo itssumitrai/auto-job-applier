@@ -94,17 +94,22 @@ the fixture. Judgement stays in the skills: what to change, what to ask, how to 
 ## Job search for one company (2026-12-09)
 
 `job-search` brings back a narrow part of the old scanner: the user names one company, and the skill finds the open
-jobs there that fit the profile, in the Bay Area by default. It is run on request, in the session, not a background
+jobs there that fit the profile, in the profile's search area. It is run on request, in the session, not a background
 crawler, and it never applies: its output (`searches/<company>-<date>/results.md` + one `jd.md` per job) is input for
 `job-apply` and `resume-tailor`.
 
 - **Listing is mechanical** (`scripts/jobs.py`): public JSON listings of Greenhouse, Lever, Ashby, Workday and
-  SmartRecruiters, all pages, standard library only. Location classes (bay-area / remote-us / remote / other / unknown)
-  are rules with tests: ambiguous city names (Dublin, Newark, Richmond) count only with "CA"/"California", and
-  foreign markers win ("San Jose, Costa Rica"). Workday searches stop at 2000 jobs, so big boards (and ones with
-  "N Locations" postings) are listed per location of the board's own filter: nothing is cut off, each job's full
-  location list comes from the sites it's listed under instead of one posting read per job, and locations clearly
-  outside the area can be skipped. A cut-off listing prints a warning.
+  SmartRecruiters, all pages, standard library only. Location classes (area / remote-country / remote / other /
+  unknown) are rules with tests.
+- **The profile decides the area and the filters; nothing is built in.** The area comes from `profile.md` (`Search
+  area`, else the commuting area around `City` when not relocating) as `search-area.json`: place names, the ones that
+  need a region word (Dublin, CA vs Dublin, Ireland), the country's words for remote, and foreign markers, which win
+  ("San Jose, Costa Rica"). The model writes it once from what it knows and the user sees it; the script only
+  matches words. Remote roles count only when `Work arrangement` includes Remote.
+- **Workday boards are narrowed by their own filters** before anything is listed: job category and type chosen from
+  the search focus (`facets`, then `fetch --facet`), and the board's location filter set to the area (one search for
+  its in-area locations, one for remote). NVIDIA: 2000+ listings, 2 h → about a minute. A search still over Workday's
+  2000-per-search cap is split per location; a cut-off listing prints a warning.
 - **Other careers sites go through the user's Chrome**, as a normal visit: the site's own filters and pagination,
   reading result pages and the posting's schema.org `JobPosting` data from inside the tab. Sites that refuse scripted
   clients are not retried from the shell with browser-like headers.

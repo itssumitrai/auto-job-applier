@@ -12,8 +12,8 @@ Call `tabs_context_mcp` once, then work in a tab you create.
 ## 1. Open the search with filters
 
 Open the careers search page (the user's URL as given, or the company's "Search jobs" page). Use the site's own
-filters to narrow the list before collecting: location (Bay Area cities or "California" / "United States" when that's
-the finest option), and team / job type when they clearly match the focus (e.g. Engineering, Professional). Prefer
+filters to narrow the list before collecting: location (the area file's places, or its region / country when that's the
+finest option; plus remote when the profile allows it), and team / job type when they clearly match the focus (e.g. Engineering, Professional). Prefer
 setting filters through the URL once you've seen the parameters the site uses. Decline optional cookies if a banner
 blocks the page.
 
@@ -53,8 +53,8 @@ Shorten them first: the job id instead of the full URL when `<origin>/jobs/<id>/
 one), short codes for repeated cities. About 13 rows per call, all calls in one message:
 `window.__jobs.slice(0, 13).map(r => r.join('|')).join('\n')`.
 
-**Cards often show only the first location.** A job found with the site's own Bay Area location filter but whose
-card shows another city (San Diego, New York) usually has a Bay Area location too: keep it, record the location as
+**Cards often show only the first location.** A job found with the site's own location filter set to the area but
+whose card shows another city usually has a location in the area too: keep it, record the location as
 `<card city> (card); matched site filter <cities>`, and have the matcher confirm it from the posting.
 
 **Pages render only in the browser** (the fetched HTML has no job links, or "Load more" / infinite scroll): use the

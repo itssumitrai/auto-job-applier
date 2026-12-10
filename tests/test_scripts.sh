@@ -52,40 +52,59 @@ w = L("workday"); assert w[0]["url"] == "https://acme.wd1.myworkdayjobs.com/Ext/
 assert w[0]["detail_api"].endswith("/wday/cxs/acme/Ext/job/US-CA-Santa-Clara/Principal-Engineer_JR1"), w[0]
 sr = L("smartrecruiters"); assert sr[0]["url"] == "https://jobs.smartrecruiters.com/acme/744" and sr[0]["locations"] == ["Sunnyvale, CA, us"], sr
 PY
+ad="$f/search-area.json"
+printf '%s' '{"pages":{"e1,r1":{"total":1,"jobPostings":[{"title":"UI Engineer","externalPath":"/job/X/UI_JR9","locationsText":"US, CA, San Jose","bulletFields":["JR9"]}],"facets":[{"facetParameter":"jobFamilyGroup","values":[{"descriptor":"Engineering","id":"e1","count":1}]}]}}}' > "$t/wdf.raw"
+python3 "$j" fetch "https://acme.wd1.myworkdayjobs.com/en-US/Ext?jobFamilyGroup=e1" "$t/wdf.json" --facet workerSubType=r1 --raw "$t/wdf.raw" >/dev/null 2>&1
+grep -q '"id": "JR9"' "$t/wdf.json" && grep -q '"workerSubType"' "$t/wdf.json" && pass "jobs fetch applies the board's filters (URL + --facet)"
 w="workday:acme.wd1.myworkdayjobs.com/acme/Ext"
 python3 "$j" fetch "$w" "$t/wds.json" --raw "$b/workday-split.json" >/dev/null 2>&1
-python3 "$j" fetch "$w" "$t/wdn.json" --raw "$b/workday-split.json" --skip-other 2>"$t/wdn.err" >/dev/null
-python3 - "$t" <<'PY' && grep -q '^skipped: 2 location' "$t/wdn.err" && pass "jobs fetch splits big Workday boards by location"
+python3 "$j" fetch "$w" "$t/wdn.json" --raw "$b/workday-split.json" --area --area-def "$ad" 2>"$t/wdn.err" >/dev/null
+python3 - "$t" <<'PY' && grep -q '^area: 1 of 3 locations searched' "$t/wdn.err" && pass "jobs fetch splits big Workday boards by location"
 import json, sys
 t = sys.argv[1]; L = lambda a: {x["id"]: x["locations"] for x in json.load(open(f"{t}/{a}.json"))["jobs"]}
 assert L("wds") == {"JR1": ["US, CA, Santa Clara"], "JR2": ["US, CA, Santa Clara", "US, WA, Redmond"],
                     "JR3": ["Israel, Yokneam"]}, L("wds")
-assert set(L("wdn")) == {"JR1", "JR2"}, L("wdn")
+assert set(L("wdn")) == {"JR1", "JR2"} and "San Francisco Bay Area (in the board's location filter)" in L("wdn")["JR2"], L("wdn")
 PY
 while IFS='|' read -r loc want; do
-  got="$(python3 "$j" where "$loc")"; [ "$got" = "$want" ] || { echo "not ok - where '$loc' = $got, want $want"; exit 1; }
+  got="$(python3 "$j" where "$loc" --area-def "$ad")"; [ "$got" = "$want" ] || { echo "not ok - where '$loc' = $got, want $want"; exit 1; }
 done <<'CASES'
-San Francisco, CA|bay-area
-US-CA-Sunnyvale|bay-area
-US, CA, Santa Clara|bay-area
-Hybrid - Bay Area|bay-area
-New York, NY; Mountain View, CA|bay-area
-Dublin, CA|bay-area
+San Francisco, CA|area
+US-CA-Sunnyvale|area
+US, CA, Santa Clara|area
+Hybrid - Bay Area|area
+New York, NY; Mountain View, CA|area
+Dublin, CA|area
 Dublin, Ireland|other
 Newark, NJ|other
 Richmond, BC, CA|other
 San Jose, Costa Rica|other
-Remote - US|remote-us
+Remote - US|remote-country
 Remote|remote
 Remote, UK|other
 2 Locations|unknown
 CASES
 pass "location classes"
-for ats in greenhouse lever ashby workday smartrecruiters; do python3 "$j" filter "$t/$ats.json" "$t/$ats.area.json" > "$t/$ats.out"; done
-grep -q '^bay-area: 1$' "$t/greenhouse.out" && grep -q '^other: 1 (not kept)$' "$t/greenhouse.out" && \
-grep -q '^as-1	Product Engineer	Remote; Oakland	bay-area$' "$t/ashby.out" && grep -q '^remote-us: 1 (not kept)$' "$t/lever.out" && \
-grep -q '^unknown: 1 (not kept)$' "$t/workday.out" && grep -q '^bay-area: 1$' "$t/smartrecruiters.out" && pass "jobs filter keeps the area"
-python3 "$j" filter "$t/lever.json" "$t/lever.all.json" --include remote-us | grep -q 'aaa-2' && pass "jobs filter --include"
+cat > "$t/sea.json" <<'JSON'
+{"name": "Seattle area", "names": ["seattle", "bellevue", "redmond"], "region": ["wa", "washington"],
+ "names_need_region": ["kent"], "country": ["us", "usa", "united states"], "region_codes": true, "foreign": ["canada", "bc"]}
+JSON
+while IFS='|' read -r loc want; do
+  got="$(python3 "$j" where "$loc" --area-def "$t/sea.json")"; [ "$got" = "$want" ] || { echo "not ok - sea '$loc' = $got, want $want"; exit 1; }
+done <<'CASES'
+US, WA, Redmond|area
+Kent, WA|area
+Kent, UK|other
+San Francisco, CA|other
+Remote - US|remote-country
+CASES
+rc=0; python3 "$j" where "Seattle" >/dev/null 2>&1 || rc=$?
+[ "$rc" = 1 ] && pass "the area comes from the area file, none built in"
+for ats in greenhouse lever ashby workday smartrecruiters; do python3 "$j" filter "$t/$ats.json" "$t/$ats.area.json" --area-def "$ad" > "$t/$ats.out"; done
+grep -q '^area: 1$' "$t/greenhouse.out" && grep -q '^other: 1 (not kept)$' "$t/greenhouse.out" && \
+grep -q '^as-1	Product Engineer	Remote; Oakland	area$' "$t/ashby.out" && grep -q '^remote-country: 1 (not kept)$' "$t/lever.out" && \
+grep -q '^unknown: 1 (not kept)$' "$t/workday.out" && grep -q '^area: 1$' "$t/smartrecruiters.out" && pass "jobs filter keeps the area"
+python3 "$j" filter "$t/lever.json" "$t/lever.all.json" --area-def "$ad" --include remote-country | grep -q 'aaa-2' && pass "jobs filter --include"
 python3 "$j" jds "$t/greenhouse.area.json" "$t/jds" > "$t/jds.out"
 jd="$(cut -f1 "$t/jds.out" | sed 's/^wrote: //')"
 head -1 "$jd" | grep -qx '# Senior Frontend Engineer — Acme' && grep -qx -- '- URL: https://job-boards.greenhouse.io/acme/jobs/101' "$jd" && \
@@ -94,5 +113,6 @@ printf 'Staff Engineer\tSanta Clara, California\thttps://careers.example.com/job
   python3 "$j" import "$t/browser.json" --company Example --source https://careers.example.com/jobs/ | grep -q '^imported: 1 jobs' && \
 python3 "$j" jds "$t/browser.json" "$t/jds2" | grep -q '^missing: staff	https://careers.example.com/jobs/jbr1/staff/$' && pass "jobs import + missing description"
 rc=0; python3 "$j" fetch https://careers.example.com/jobs/ "$t/x.json" 2>/dev/null || rc=$?; [ "$rc" -eq 4 ] && pass "jobs fetch: unsupported site exits 4"
-printf 'history/\n' > "$JOB_APPLY_DIR/.gitignore"; bash "$s/init-data-dir.sh" | grep -q 'added searches/\*/\*.json' && \
+printf 'history/\n' > "$JOB_APPLY_DIR/.gitignore"; out="$(bash "$s/init-data-dir.sh")"
+echo "$out" | grep -q 'added searches/\*/\*.json' && \
 [ "$(grep -c . "$JOB_APPLY_DIR/.gitignore")" = 5 ] && [ -d "$JOB_APPLY_DIR/searches" ] && pass "init-data-dir upgrades .gitignore"
