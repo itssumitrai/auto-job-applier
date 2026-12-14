@@ -116,3 +116,6 @@ rc=0; python3 "$j" fetch https://careers.example.com/jobs/ "$t/x.json" 2>/dev/nu
 printf 'history/\n' > "$JOB_APPLY_DIR/.gitignore"; out="$(bash "$s/init-data-dir.sh")"
 echo "$out" | grep -q 'added searches/\*/\*.json' && \
 [ "$(grep -c . "$JOB_APPLY_DIR/.gitignore")" = 5 ] && [ -d "$JOB_APPLY_DIR/searches" ] && pass "init-data-dir upgrades .gitignore"
+# every script with a shebang is executable in git (skills call them directly)
+bad="$(cd "$root" && git ls-files -s plugin/scripts | awk '$1 != "100755" {print $4}')"
+[ -z "$bad" ] || { echo "not ok - not executable in git: $bad"; exit 1; }; pass "scripts are executable"
