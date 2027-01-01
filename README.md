@@ -1,6 +1,6 @@
 # auto-job-applier
 
-A Claude Code plugin with five skills that apply to jobs for you, in your own Chrome, from a profile stored on your
+A Claude Code plugin with six skills that apply to jobs for you, in your own Chrome, from a profile stored on your
 machine. **Nothing is submitted until you say yes** for that job.
 
 - **`job-profile`**: imports your resume, asks the questions applications need (work authorization, sponsorship,
@@ -12,6 +12,10 @@ machine. **Nothing is submitted until you say yes** for that job.
   results page (using the board's own filters where it has them), keeps the ones in your search area — set in your
   profile, or the commuting area around where you live — plus remote ones if your profile allows remote, compares each description with your profile, and saves
   the matching job links with their descriptions for `job-apply`. It never applies by itself.
+- **`linkedin-jobs`**: opens LinkedIn Jobs in your Chrome (your own sign-in), goes through every listing — your
+  "jobs based on your preferences" or a search you give it — at a human pace, and finds each job's own link (the
+  company's posting behind "Apply", or the LinkedIn listing for Easy Apply). It can then match them to your profile
+  like `job-search`. It never applies or changes anything on LinkedIn, and stops at any LinkedIn check.
 - **`resume-tailor`**: makes a copy of your resume aimed at one job description, so ATS and AI screening see what
   you've really done in the words the job uses. It asks about gaps instead of inventing, checks the result with an
   independent screener and a fabrication audit, and only uses it once you approve. Your original resume is untouched.

@@ -15,11 +15,12 @@ comes from --area-def, a search-area file the skill builds from the user's profi
       Exit 4 "unsupported:" = not a known board: collect the jobs in the browser and use `import`.
   jobs.py facets <workday careers-url> [--area-def FILE]
       Prints the board's filters, "parameter<TAB>id<TAB>name<TAB>count" (location ones with their class).
-  jobs.py import <out.json> --company NAME --source URL   < TSV lines "title<TAB>location<TAB>url"
-      Jobs collected in the browser, in the same format as `fetch`.
+  jobs.py import <out.json> --company NAME --source URL   < TSV lines "title<TAB>location<TAB>url[<TAB>company<TAB>listing url]"
+      Jobs collected in the browser, in the same format as `fetch`. From a job site listing many companies (LinkedIn),
+      add each job's company and the listing's URL (its id becomes the job id); --company then names the site.
   jobs.py filter <in.json> <out.json> --area-def FILE [--include remote-country,remote,other,unknown]
       Classifies each job's locations (area, remote-country, remote, other, unknown), keeps area plus the included
-      classes, prints the counts and one "id<TAB>title<TAB>location<TAB>class" line per kept job.
+      classes, prints the counts and one "id<TAB>title<TAB>location<TAB>class[<TAB>company]" line per kept job.
   jobs.py jds <jobs.json> <dir> [id ...]
       Writes <dir>/<slug>.md (formats.md "jd.md") for each job (default all), fetching descriptions the listing
       didn't include. Prints "wrote: <path><TAB><id>" or "missing: <id><TAB><url>" (read that one in the browser).
@@ -538,11 +539,15 @@ def cmd_import(a):
         if len(cols) < 3 or not cols[2].startswith("http"):
             continue
         url = cols[2].strip()
-        if url in seen:
+        company = cols[3].strip() if len(cols) > 3 else ""
+        listing = cols[4].strip() if len(cols) > 4 else ""
+        key = listing or url
+        if key in seen:
             continue
-        seen.add(url)
-        jid = re.sub(r"[^\w-]", "", url.rstrip("/").rsplit("/", 1)[-1])[:40] or str(len(jobs) + 1)
-        jobs.append(job(jid, cols[0], [cols[1]], url))
+        seen.add(key)
+        jid = re.sub(r"[^\w-]", "", (listing or url).rstrip("/").rsplit("/", 1)[-1])[:40] or str(len(jobs) + 1)
+        extra = {k: v for k, v in (("company", company), ("listing_url", listing)) if v}
+        jobs.append(job(jid, cols[0], [cols[1]], url, **extra))
     save(a.pos[0], {"company": a.company, "source": a.source, "ats": "browser", "board": {},
                     "fetched": datetime.date.today().isoformat(), "jobs": jobs})
     print(f"imported: {len(jobs)} jobs ({a.company})")
@@ -570,7 +575,7 @@ def cmd_filter(a):
     save(a.pos[1], data)
     print(f"wrote: {a.pos[1]} ({len(kept)} jobs)")
     for j in kept:
-        print(f"{j['id']}\t{j['title']}\t{'; '.join(j['locations'])}\t{j['where']}")
+        print(f"{j['id']}\t{j['title']}\t{'; '.join(j['locations'])}\t{j['where']}" + (f"\t{j['company']}" if j.get("company") else ""))
 
 
 def cmd_jds(a):
@@ -588,7 +593,7 @@ def cmd_jds(a):
             print(f"missing: {j['id']}\t{j['url']}"); continue
         p = os.path.join(d, f"{slug(j['title'])}-{slug(j['id'], 12)}.md")
         with open(p, "w") as f:
-            f.write(f"# {j['title']} — {data['company']}\n\n- URL: {j['url']}\n- Location: {'; '.join(j['locations']) or '—'}\n"
+            f.write(f"# {j['title']} — {j.get('company') or data['company']}\n\n- URL: {j['url']}\n- Location: {'; '.join(j['locations']) or '—'}\n"
                     f"- Read: {today}\n\n{j['description'].strip()}\n")
         j["jd"] = p
         changed = True

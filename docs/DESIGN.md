@@ -117,6 +117,22 @@ crawler, and it never applies: its output (`searches/<company>-<date>/results.md
   `job-matcher` subagents (≤10 jobs each, ≤4 at once) grade must-haves, level and blockers (e.g. "no sponsorship"
   when the profile needs it) from the profile only. Subagents write only job descriptions into the search folder.
 
+## LinkedIn job listings (2027-01-01)
+
+`linkedin-jobs` reads LinkedIn Jobs (the user's "jobs based on your preferences", or a search they give) in their own
+signed-in Chrome and turns each listing into the job's own URL, so the rest of the pipeline works on company sites.
+
+- **Human pace, in the page.** `references/collect.js` runs inside the one LinkedIn tab: it reads each results page's
+  job cards, loads each job's page (same-origin) for `offsiteApplyUrl` — the company's posting behind "Apply" — or
+  `isOnsiteApply` (Easy Apply), waits 6–12 s per results page and 5–10 s per job, then clicks "Next". It runs in the
+  background because `javascript_tool` calls time out at ~45 s; progress lives in `window.__li` and local storage,
+  so a stopped run resumes.
+- **LinkedIn's terms forbid automated access**, and the account at risk is the user's: the user asked for it at this
+  pace. No parallel tabs or subagents on LinkedIn, nothing on the account is changed, and any sign-in wall,
+  checkpoint or 429 stops the run (same rule as everywhere: no CAPTCHA/login bypass).
+- **Output is a normal search folder** (`jobs.py import` with a company and listing URL per row), so `job-search`'s
+  area filter, title screen and matcher run on it unchanged; the matcher reads company pages, not LinkedIn.
+
 ## Job hunt: one company end to end (2026-12-09)
 
 `job-hunt` chains the skills without new machinery: `job-search` → the user picks jobs and answers what's unclear in

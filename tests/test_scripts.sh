@@ -112,6 +112,10 @@ grep -q '^- React$' "$jd" && python3 -c "import json,sys;assert json.load(open(s
 printf 'Staff Engineer\tSanta Clara, California\thttps://careers.example.com/jobs/jbr1/staff/\nDup\tx\thttps://careers.example.com/jobs/jbr1/staff/\nNo link\tx\t-\n' | \
   python3 "$j" import "$t/browser.json" --company Example --source https://careers.example.com/jobs/ | grep -q '^imported: 1 jobs' && \
 python3 "$j" jds "$t/browser.json" "$t/jds2" | grep -q '^missing: staff	https://careers.example.com/jobs/jbr1/staff/$' && pass "jobs import + missing description"
+printf 'Staff Engineer\tSan Mateo, CA (Hybrid)\thttps://careers.example.com/jobs/8356968\tExample Co\thttps://www.linkedin.com/jobs/view/111/\nPrincipal Engineer\tUnited States (Remote)\thttps://www.linkedin.com/jobs/view/222/\tOther Inc\thttps://www.linkedin.com/jobs/view/222/\nDup\tx\thttps://x.example.com/\tX\thttps://www.linkedin.com/jobs/view/111/\n' | \
+  python3 "$j" import "$t/li.json" --company LinkedIn --source https://www.linkedin.com/jobs/ | grep -q '^imported: 2 jobs' && \
+python3 -c "import json,sys;j=json.load(open(sys.argv[1]))['jobs'];assert [x['id'] for x in j]==['111','222'] and j[0]['company']=='Example Co' and j[0]['url']=='https://careers.example.com/jobs/8356968' and j[0]['listing_url'].endswith('/111/'), j" "$t/li.json" && \
+python3 "$j" filter "$t/li.json" "$t/li.area.json" --area-def "$ad" --include remote-country | grep -q '^222	Principal Engineer	United States (Remote)	remote-country	Other Inc$' && pass "jobs import: many companies (LinkedIn)"
 rc=0; python3 "$j" fetch https://careers.example.com/jobs/ "$t/x.json" 2>/dev/null || rc=$?; [ "$rc" -eq 4 ] && pass "jobs fetch: unsupported site exits 4"
 printf 'history/\n' > "$JOB_APPLY_DIR/.gitignore"; out="$(bash "$s/init-data-dir.sh")"
 echo "$out" | grep -q 'added searches/\*/\*.json' && \

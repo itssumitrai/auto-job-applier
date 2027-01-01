@@ -31,7 +31,9 @@ resume yourself.
 3. Read the page once (`get_page_text`) and keep only the company, role, location, and anything the form will need
    (in-office days, sponsorship policy). Don't read the posting again.
 4. If it's a posting rather than the form, click its "Apply" / "Apply for this job" button. If that opens a new tab or
-   another site, follow it. If the posting is closed, stop: status `failed`, note "posting closed".
+   another site, follow it. If the posting is closed, stop: status `failed`, note "posting closed". A LinkedIn
+   listing (Easy Apply jobs from `linkedin-jobs`): "Easy Apply" opens the form in a dialog of several steps; fill it
+   the same way and stop before its final "Submit application".
 5. Blockers: CAPTCHA, "verify you are human", a login or account-creation wall, or an email-verification step.
    Don't try to get past them. Interactive: tell the user what to do in the browser and wait. Batch: stop with status
    `blocked` and the reason.
