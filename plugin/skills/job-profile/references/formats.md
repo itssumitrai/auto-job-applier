@@ -308,7 +308,10 @@ A search for a different area than the profile's writes its own `searches/<folde
 ## Job searches: `searches/<company>-<YYYY-MM-DD>/`
 
 Written by the `job-search` skill, one folder per company search; read by `job-apply` (URLs) and `resume-tailor`
-(job descriptions). Never changed afterwards; a new search makes a new folder.
+(job descriptions). Never changed afterwards; a new search makes a new folder. The `linkedin-jobs` skill writes the
+same files to `searches/linkedin-<YYYY-MM-DD>/`: there each job in `jobs.json` also has `company` and `listing_url`
+(the LinkedIn listing), its `url` is the company's posting (the LinkedIn listing for Easy Apply jobs), and
+`results.md` (only when matched) shows `<Role> — <Company>` in the Role column.
 
 | File          | Contents                                                                           |
 | ------------- | ---------------------------------------------------------------------------------- |

@@ -13,6 +13,7 @@ plugin/skills/job-apply/             single + parallel batch apply; references/f
 plugin/skills/resume-tailor/         per-job resume tailoring; references/tailoring-rules.md = what may change, ATS format
 plugin/skills/job-hunt/              one company end to end: job-search → confirm → screen → resume-tailor (inline) → job-apply
 plugin/skills/job-search/            one company's jobs in an area that fit the profile; references/browse-careers.md = sites without an API
+plugin/skills/linkedin-jobs/         every LinkedIn Jobs listing → its job URL, at a human pace; references/collect.js = in-page collector
 plugin/agents/job-filler.md          Sonnet subagent that fills one form in batch mode (never submits)
 plugin/agents/resume-screener.md     ATS / AI-screener check of a tailored resume (sees only the JD and the file)
 plugin/agents/resume-auditor.md      fabrication check of a tailored resume against the sources
